@@ -1,0 +1,85 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Chart } from '../../core/types'
+
+// Fake Tone.js: a controllable audio clock and synths that record what they play.
+const clock = vi.hoisted(() => ({ now: 0 }))
+const log = vi.hoisted(() => [] as { kind: 'note' | 'click'; freq: number; at: number }[])
+
+vi.mock('tone', () => {
+  class Synth {
+    kind: 'note' | 'click'
+    constructor(opts: { oscillator?: { type?: string } }) {
+      this.kind = opts.oscillator?.type === 'square' ? 'click' : 'note'
+    }
+    connect() { return this }
+    toDestination() { return this }
+    triggerAttackRelease(freq: number, _d: number, at: number) { log.push({ kind: this.kind, freq, at }) }
+    triggerRelease() {}
+  }
+  class Gain {
+    gain = { rampTo() {} }
+    toDestination() { return this }
+  }
+  return {
+    Synth,
+    Gain,
+    start: async () => {},
+    getContext: () => ({ rawContext: { get currentTime() { return clock.now }, outputLatency: 0, baseLatency: 0 } }),
+  }
+})
+
+const { Player } = await import('../player')
+
+// One note per beat at 60 bpm (1 s per beat), 4/4, 16 beats.
+const chart: Chart = {
+  version: 1, title: 't', bpm: 60, timeSignature: [4, 4], offset: 0,
+  notes: Array.from({ length: 16 }, (_, i) => ({ midi: 60 + (i % 12), time: i, duration: 0.9 })),
+}
+
+/** Advances the fake clock, running the scheduler like the real interval would. */
+function run(p: InstanceType<typeof Player>, seconds: number) {
+  for (let t = 0; t < seconds; t += 0.025) {
+    clock.now += 0.025
+    ;(p as unknown as { tick(): void }).tick()
+  }
+}
+
+describe('Player count-in', () => {
+  beforeEach(() => {
+    clock.now = 0
+    log.length = 0
+    vi.useFakeTimers()
+  })
+
+  it('stays silent during the count-in when starting mid-song', async () => {
+    const p = new Player()
+    p.setChart(chart)
+    p.setCountIn(true)
+    p.seek(8)
+    await p.play()
+    const start = clock.now + 0.05
+    run(p, 5)
+    const notesDuringCountIn = log.filter((e) => e.kind === 'note' && e.at < start + 4 - 1e-6)
+    expect(notesDuringCountIn).toEqual([])
+    expect(log.filter((e) => e.kind === 'click')).toHaveLength(4)
+    // First note heard is the one at the resume point (beat 8), right after the 4 clicks.
+    const first = log.find((e) => e.kind === 'note')!
+    expect(first.at).toBeCloseTo(start + 4, 2)
+  })
+
+  it('applies a tempo change made during the count-in to the remaining clicks', async () => {
+    const p = new Player()
+    p.setChart(chart)
+    p.setCountIn(true)
+    p.seek(8)
+    await p.play()
+    run(p, 1.5) // 2 clicks heard at 1x (beats at 0 s and 1 s)
+    p.setRate(0.5)
+    run(p, 10)
+    const clicks = log.filter((e) => e.kind === 'click').map((e) => e.at)
+    expect(clicks).toHaveLength(4)
+    // After the change, beats are 2 s apart.
+    expect(clicks[3] - clicks[2]).toBeCloseTo(2, 2)
+    expect(log.filter((e) => e.kind === 'note' && e.at < clicks[3] + 1e-6)).toEqual([])
+  })
+})
