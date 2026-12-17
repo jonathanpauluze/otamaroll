@@ -4,6 +4,7 @@ import { demoChart } from './core/demo'
 import { parseMidi, trackToChart, type ParsedMidi } from './core/midiImport'
 import { t } from './i18n'
 import { useStore } from './state/store'
+import { Calibration } from './ui/Calibration'
 import { Controls } from './ui/Controls'
 import { CountInOverlay } from './ui/CountInOverlay'
 import { RailwayView } from './ui/RailwayView'
@@ -12,6 +13,7 @@ import { TrackPicker } from './ui/TrackPicker'
 export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [parsed, setParsed] = useState<ParsedMidi | null>(null)
+  const [calibrating, setCalibrating] = useState(false)
   const title = useStore((s) => s.chart.title)
   const notice = useStore((s) => s.notice)
   const loadChart = useStore((s) => s.loadChart)
@@ -73,8 +75,14 @@ export default function App() {
         <CountInOverlay />
       </main>
 
-      <Controls />
+      <Controls
+        onCalibrate={() => {
+          player.pause()
+          setCalibrating(true)
+        }}
+      />
 
+      {calibrating && <Calibration onClose={() => setCalibrating(false)} />}
       {parsed && <TrackPicker parsed={parsed} onPick={(i) => pick(parsed, i)} onCancel={() => setParsed(null)} />}
     </div>
   )
@@ -85,6 +93,7 @@ function useKeyboardShortcuts() {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement
       if (target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'range') return
+      if (target.tagName === 'SELECT' || document.querySelector('[aria-modal="true"]')) return
       const s = useStore.getState()
       switch (e.key) {
         case ' ':

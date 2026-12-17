@@ -2,14 +2,16 @@ import { useState } from 'react'
 import { player } from '../audio/player'
 import { noteNameWithOctave } from '../core/pitch'
 import { t } from '../i18n'
-import { RATE_MAX, RATE_MIN, ZOOM_MAX, ZOOM_MIN, useStore } from '../state/store'
+import type { SwitchPos } from '../core/profile'
+import { RATE_MAX, RATE_MIN, ZOOM_MAX, ZOOM_MIN, activeProfile, useStore } from '../state/store'
 import { formatTime, useIsPlaying, useSongTime } from './usePlayback'
 
-export function Controls() {
+export function Controls({ onCalibrate }: { onCalibrate: () => void }) {
   const playing = useIsPlaying()
   const time = useSongTime()
   const s = useStore()
   const [open, setOpen] = useState(false)
+  const profile = activeProfile(s)
   const duration = player.duration
   const pct = (v: number) => `${(v / Math.max(duration, 0.001)) * 100}%`
 
@@ -43,7 +45,58 @@ export function Controls() {
         </button>
       </div>
 
+      {open && <div className="sheet-backdrop" onClick={() => setOpen(false)} />}
       <div className={`row settings ${open ? 'open' : ''}`}>
+        <div className="sheet-head">
+          <span className="grabber" />
+          <b>{t.settings}</b>
+          <button className="ghost" onClick={() => setOpen(false)} aria-label={t.close}>
+            ✕
+          </button>
+        </div>
+        <div className="field">
+          <span>
+            {t.instrument} {profile.estimated && <em className="tag">{t.estimated}</em>}
+          </span>
+          <div className="group">
+            <select value={profile.id} onChange={(e) => s.setActiveProfile(e.target.value)} aria-label={t.instrument}>
+              {s.profiles.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <button onClick={onCalibrate}>{t.calibrate}</button>
+          </div>
+        </div>
+
+        <div className="field">
+          <span>{t.switchPos}</span>
+          <div className="group">
+            {(['low', 'mid', 'high'] as SwitchPos[]).map((sw) => (
+              <button key={sw} className={profile.switch === sw ? 'on' : ''} onClick={() => s.setSwitch(sw)}>
+                {t.switchLabels[sw]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="field">
+          <span>{t.view}</span>
+          <div className="group">
+            <button className={s.viewMode === 'classic' ? 'on' : ''} onClick={() => s.setViewMode('classic')}>{t.classic}</button>
+            <button className={s.viewMode === 'mirror' ? 'on' : ''} onClick={() => s.setViewMode('mirror')}>{t.mirror}</button>
+          </div>
+        </div>
+
+        <div className="field">
+          <span>{t.linesLabel}</span>
+          <div className="group">
+            <button className={s.hideUnused ? 'on' : ''} onClick={() => s.setHideUnused(true)}>{t.onlyUsed}</button>
+            <button className={!s.hideUnused ? 'on' : ''} onClick={() => s.setHideUnused(false)}>{t.allNotes}</button>
+          </div>
+        </div>
+
         <label className="field">
           <span>
             {t.tempo} <b>{Math.round(s.rate * 100)}%</b>

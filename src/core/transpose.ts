@@ -17,11 +17,13 @@ export function noteRange(notes: ChartNote[]): Range | null {
 }
 
 /**
- * Semitone shift that best fits the song in the target range.
- * Prefers whole octaves (keeps the key); falls back to the smallest semitone shift
- * that centers the song when it does not fit an octave shift.
+ * Semitone shift that best fits the song in the target (comfortable) range.
+ * Prefers whole octaves (keeps the key). When no octave shift fits the comfortable
+ * range but one fits the instrument's `full` range, uses the octave shift that
+ * stays closest to the comfortable range. Otherwise falls back to the smallest
+ * semitone shift that fits, or centers songs wider than the range.
  */
-export function autoFitShift(notes: ChartNote[], target: Range): number {
+export function autoFitShift(notes: ChartNote[], target: Range, full?: Range): number {
   const r = noteRange(notes)
   if (!r) return 0
   const span = r.high - r.low
@@ -41,6 +43,16 @@ export function autoFitShift(notes: ChartNote[], target: Range): number {
     }
   }
   if (bestOverflow === 0) return best
+
+  if (full) {
+    let fullBest: number | null = null
+    for (let oct = -4; oct <= 4; oct++) {
+      const s = oct * 12
+      if (r.low + s < full.low || r.high + s > full.high) continue
+      if (fullBest === null || overflow(s) < overflow(fullBest)) fullBest = s
+    }
+    if (fullBest !== null) return fullBest
+  }
 
   if (span <= targetSpan) {
     // Fits with a non-octave shift: the shift closest to zero that brings it fully inside.

@@ -2,15 +2,20 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { player } from '../audio/player'
 import { demoChart } from '../core/demo'
-import { parseNote, type NamingStyle } from '../core/pitch'
-import { autoFitShift, type Range } from '../core/transpose'
+import type { ViewMode } from '../core/layout'
+import type { NamingStyle } from '../core/pitch'
+import {
+  activeRange,
+  comfortRange,
+  factoryProfile,
+  factoryProfiles,
+  isFactoryId,
+  newProfileId,
+  type Profile,
+  type SwitchPos,
+} from '../core/profile'
+import { autoFitShift } from '../core/transpose'
 import type { Chart } from '../core/types'
-
-/**
- * Comfortable range used for auto-transposition until profiles arrive (delivery 2):
- * Otamatone Standard, MID switch, lowest 18 semitones from G#3 (estimated).
- */
-export const COMFORT_RANGE: Range = { low: parseNote('G#3'), high: parseNote('G#3') + 18 }
 
 export const RATE_MIN = 0.25
 export const RATE_MAX = 1.5
@@ -30,6 +35,11 @@ interface State {
   loopA: number | null
   loopB: number | null
   notice: string | null
+  profiles: Profile[]
+  activeProfileId: string
+  viewMode: ViewMode
+  /** Show only the lines of notes the song uses (positions do not change). */
+  hideUnused: boolean
 
   loadChart: (chart: Chart, notice?: string | null) => void
   setTranspose: (semitones: number) => void
@@ -43,6 +53,19 @@ interface State {
   setLoopB: (t: number | null) => void
   clearLoop: () => void
   dismissNotice: () => void
+  setActiveProfile: (id: string) => void
+  /** Replaces a profile (matched by id) and re-fits the song if its range changed. */
+  saveProfile: (profile: Profile) => void
+  duplicateProfile: (id: string) => string
+  deleteProfile: (id: string) => void
+  resetProfile: (id: string) => void
+  setSwitch: (pos: SwitchPos) => void
+  setViewMode: (mode: ViewMode) => void
+  setHideUnused: (on: boolean) => void
+}
+
+export function activeProfile(s: Pick<State, 'profiles' | 'activeProfileId'>): Profile {
+  return s.profiles.find((p) => p.id === s.activeProfileId) ?? s.profiles[0]
 }
 
 function syncLoop(a: number | null, b: number | null) {
@@ -63,10 +86,15 @@ export const useStore = create<State>()(
       loopA: null,
       loopB: null,
       notice: null,
+      profiles: factoryProfiles(),
+      activeProfileId: 'standard',
+      viewMode: 'classic',
+      hideUnused: true,
 
       loadChart: (chart, notice = null) => {
         player.setChart(chart)
-        const transpose = autoFitShift(chart.notes, COMFORT_RANGE)
+        const p = activeProfile(get())
+        const transpose = autoFitShift(chart.notes, comfortRange(p), activeRange(p))
         player.setTranspose(transpose)
         set({ chart, transpose, loopA: null, loopB: null, notice })
       },
@@ -74,7 +102,10 @@ export const useStore = create<State>()(
         player.setTranspose(transpose)
         set({ transpose })
       },
-      autoTranspose: () => get().setTranspose(autoFitShift(get().chart.notes, COMFORT_RANGE)),
+      autoTranspose: () => {
+        const p = activeProfile(get())
+        get().setTranspose(autoFitShift(get().chart.notes, comfortRange(p), activeRange(p)))
+      },
       setRate: (rate) => {
         player.setRate(rate)
         set({ rate })
@@ -107,10 +138,43 @@ export const useStore = create<State>()(
         set({ loopA: null, loopB: null })
       },
       dismissNotice: () => set({ notice: null }),
+
+      setActiveProfile: (activeProfileId) => {
+        set({ activeProfileId })
+        get().autoTranspose()
+      },
+      saveProfile: (profile) => {
+        set({ profiles: get().profiles.map((p) => (p.id === profile.id ? profile : p)) })
+        if (profile.id === get().activeProfileId) get().autoTranspose()
+      },
+      duplicateProfile: (id) => {
+        const src = get().profiles.find((p) => p.id === id)!
+        const copy: Profile = { ...structuredClone(src), id: newProfileId(), name: `${src.name} (cópia)`, model: 'custom' }
+        set({ profiles: [...get().profiles, copy] })
+        return copy.id
+      },
+      deleteProfile: (id) => {
+        if (isFactoryId(id)) return
+        const profiles = get().profiles.filter((p) => p.id !== id)
+        set({ profiles, activeProfileId: get().activeProfileId === id ? profiles[0].id : get().activeProfileId })
+        get().autoTranspose()
+      },
+      resetProfile: (id) => {
+        if (!isFactoryId(id)) return
+        get().saveProfile(factoryProfile(id as 'standard' | 'deluxe'))
+      },
+      setSwitch: (pos) => {
+        const p = activeProfile(get())
+        get().saveProfile({ ...p, switch: pos })
+      },
+      setViewMode: (viewMode) => set({ viewMode }),
+      setHideUnused: (hideUnused) => set({ hideUnused }),
     }),
     {
       name: 'otamaroll',
-      version: 1,
+      version: 2,
+      // v1 had no profiles/view settings: the new keys fall back to their defaults.
+      migrate: (persisted) => persisted as State,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         chart: s.chart,
@@ -121,6 +185,10 @@ export const useStore = create<State>()(
         guideVolume: s.guideVolume,
         guideMuted: s.guideMuted,
         naming: s.naming,
+        profiles: s.profiles,
+        activeProfileId: s.activeProfileId,
+        viewMode: s.viewMode,
+        hideUnused: s.hideUnused,
       }),
       onRehydrateStorage: () => (s) => {
         if (!s) return
