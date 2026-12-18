@@ -41,6 +41,7 @@ export class Player {
   private guideGain: Tone.Gain | null = null
   private guideVolume = 0.6
   private guideMuted = false
+  private guideSuppressed = false
 
   private listeners = new Set<() => void>()
 
@@ -78,7 +79,7 @@ export class Player {
   setGuide(volume: number, muted: boolean) {
     this.guideVolume = volume
     this.guideMuted = muted
-    if (this.guideGain) this.guideGain.gain.rampTo(muted ? 0 : volume, 0.05)
+    this.applyGuideGain()
   }
 
   get duration() {
@@ -87,6 +88,10 @@ export class Player {
 
   get isPlaying() {
     return this.playing
+  }
+
+  get currentRate() {
+    return this.rate
   }
 
   get secondsPerBeat() {
@@ -145,7 +150,7 @@ export class Player {
 
   private ensureAudio() {
     if (this.synth) return
-    this.guideGain = new Tone.Gain(this.guideMuted ? 0 : this.guideVolume).toDestination()
+    this.guideGain = new Tone.Gain(this.guideMuted || this.guideSuppressed ? 0 : this.guideVolume).toDestination()
     this.synth = new Tone.Synth({
       oscillator: { type: 'triangle' },
       envelope: { attack: 0.01, decay: 0.1, sustain: 0.7, release: 0.08 },
@@ -157,13 +162,14 @@ export class Player {
     }).toDestination()
   }
 
-  async play() {
+  /** Starts playback; `countIn: false` resumes immediately (wait mode). */
+  async play(opts: { countIn?: boolean } = {}) {
     if (this.playing) return
     await Tone.start()
     this.ensureAudio()
     let from = this.pausedAt
     if (from >= this.endTime) from = this.loop ? this.loop.a : 0
-    if (this.countIn) this.startAt(from - this.beatsPerBar * this.secondsPerBeat, from)
+    if (opts.countIn ?? this.countIn) this.startAt(from - this.beatsPerBar * this.secondsPerBeat, from)
     else this.startAt(from)
     this.emit()
   }
@@ -209,6 +215,26 @@ export class Player {
     this.pausedAt = Math.max(0, this.visualTime())
     this.halt()
     this.emit()
+  }
+
+  /** Stops the clock exactly at song time `t` (wait mode: hold at a note). */
+  holdAt(t: number) {
+    if (!this.playing) return
+    this.pausedAt = t
+    this.halt()
+    this.emit()
+  }
+
+  /** Mutes the guide without touching the user's volume (mic listening). */
+  setGuideSuppressed(on: boolean) {
+    this.guideSuppressed = on
+    this.applyGuideGain()
+  }
+
+  private applyGuideGain() {
+    if (!this.guideGain) return
+    const off = this.guideMuted || this.guideSuppressed
+    this.guideGain.gain.rampTo(off ? 0 : this.guideVolume, 0.05)
   }
 
   toggle() {

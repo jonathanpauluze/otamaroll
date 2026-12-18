@@ -65,6 +65,18 @@ export function factoryProfiles(): Profile[] {
 
 export const isFactoryId = (id: string) => id === 'standard' || id === 'deluxe'
 
+/** Factory calibration for a profile's model (custom models fall back to the Standard). */
+export function factoryCalibration(p: Profile): Profile {
+  const f = factoryProfile(p.model === 'deluxe' ? 'deluxe' : 'standard')
+  return { ...p, ranges: f.ranges, estimated: f.estimated, comfortSpan: f.comfortSpan, anchors: f.anchors }
+}
+
+/** Whether a profile's ranges or positions differ from its factory calibration. */
+export function isCalibrated(p: Profile): boolean {
+  const f = factoryCalibration(p)
+  return JSON.stringify([p.ranges, p.anchors]) !== JSON.stringify([f.ranges, f.anchors])
+}
+
 export function activeRange(p: Profile): Range {
   return p.ranges[p.switch]
 }

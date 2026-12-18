@@ -1,7 +1,7 @@
 import { Midi } from '@tonejs/midi'
 import { describe, expect, it } from 'vitest'
-import { classicLayout, mirrorLayout } from '../layout'
-import { comfortRange, factoryProfile } from '../profile'
+import { mirrorLayout } from '../layout'
+import { comfortRange, factoryCalibration, factoryProfile, isCalibrated } from '../profile'
 import { stemPosition, stringModelPos } from '../stemModel'
 import { parseMidi, toMonophonic, trackToChart } from '../midiImport'
 import { isSharp, noteColor, noteName, parseNote } from '../pitch'
@@ -51,24 +51,6 @@ describe('autoFitShift', () => {
   it('centers songs wider than the range', () => {
     const s = autoFitShift(mk(40, 80), range)
     expect(40 + s + 80 + s).toBe(56 + 74)
-  })
-})
-
-describe('classicLayout', () => {
-  it('frames on natural notes, low on top, equal spacing', () => {
-    const L = classicLayout({ low: 61, high: 66 }, 0, 400)
-    const mids = L.lines.map((l) => l.midi)
-    expect(mids.every((m) => !isSharp(m))).toBe(true)
-    expect(Math.min(...mids)).toBeLessThanOrEqual(61)
-    expect(Math.max(...mids)).toBeGreaterThanOrEqual(66)
-    expect(L.yFor(62) - L.yFor(60)).toBeCloseTo(2 * (L.yFor(61) - L.yFor(60)))
-    expect(L.yFor(70)).toBeGreaterThan(L.yFor(60))
-  })
-  it('hides unused lines without moving the notes', () => {
-    const all = classicLayout({ low: 60, high: 67 }, 0, 400)
-    const used = classicLayout({ low: 60, high: 67 }, 0, 400, new Set([60, 64, 67]))
-    expect(used.lines.map((l) => l.midi)).toEqual([60, 64, 67])
-    expect(used.yFor(64)).toBe(all.yFor(64))
   })
 })
 
@@ -127,13 +109,22 @@ describe('string model and calibration', () => {
 
 describe('mirrorLayout (calibrated)', () => {
   const stem = { low: 53, high: 88 }
-  it('frames the song and follows the stem: higher semitones are tighter', () => {
+  it('mirrors the whole stem and follows it: higher semitones are tighter', () => {
     const L = mirrorLayout({ low: 67, high: 86 }, stem, [], 0, 600)
-    expect(L.yFor(67)).toBeGreaterThan(0)
-    expect(L.yFor(86)).toBeLessThan(600)
+    // The whole stem is framed, not just the song.
+    expect(L.yFor(53)).toBeGreaterThan(0)
+    expect(L.yFor(53)).toBeLessThan(L.yFor(67))
+    expect(L.yFor(88)).toBeLessThan(600)
+    expect(L.yFor(86)).toBeLessThan(L.yFor(88))
     expect(L.yFor(86) - L.yFor(85)).toBeLessThan(L.yFor(68) - L.yFor(67))
     expect(L.inRange(50)).toBe(false)
     expect(L.inRange(70)).toBe(true)
+  })
+  it('widens the frame when the song goes past the stem', () => {
+    const L = mirrorLayout({ low: 48, high: 60 }, stem, [], 0, 600)
+    expect(L.yFor(48)).toBeGreaterThan(0)
+    expect(L.yFor(88)).toBeLessThan(600)
+    expect(L.inRange(48)).toBe(false)
   })
   it('gives used sharps their own line', () => {
     const L = mirrorLayout({ low: 61, high: 64 }, stem, [], 0, 600, new Set([61, 64]))
@@ -142,6 +133,15 @@ describe('mirrorLayout (calibrated)', () => {
 })
 
 describe('profiles', () => {
+  it('resets a calibration to its model factory values, keeping name and switch', () => {
+    const p = { ...factoryProfile('deluxe'), id: 'x', name: 'Meu', switch: 'high' as const, anchors: [{ offset: 5, pos: 0.4 }] }
+    expect(isCalibrated(p)).toBe(true)
+    const r = factoryCalibration(p)
+    expect(isCalibrated(r)).toBe(false)
+    expect(r).toMatchObject({ id: 'x', name: 'Meu', switch: 'high', anchors: [] })
+    expect(r.ranges).toEqual(factoryProfile('deluxe').ranges)
+  })
+
   it('factory profiles have the estimated MID ranges and comfort range', () => {
     const std = factoryProfile('standard')
     expect(std.ranges.mid).toEqual({ low: parseNote('F3'), high: parseNote('A5') })

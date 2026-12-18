@@ -546,3 +546,49 @@ input[type='number'] {
     padding-bottom: calc(6px + env(safe-area-inset-bottom));
   }
 }
+
+/* ---------- mic practice ---------- */
+button.mic-on {
+  background: #e3f3e6;
+  border-color: #2e9d4f;
+}
+.hud {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: calc(100% - 120px);
+  pointer-events: none;
+  font-size: 14px;
+}
+.hud > span {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 10px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.hud small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.hud-wait {
+  border-color: var(--accent) !important;
+}
+.result {
+  text-align: center;
+}
+.result .group {
+  justify-content: center;
+}
+.result-percent {
+  font-size: 56px;
+  font-weight: 800;
+  margin: 4px 0;
+  color: var(--accent);
+}

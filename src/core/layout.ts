@@ -3,14 +3,12 @@ import { stemPosition } from './stemModel'
 import type { Anchor } from './profile'
 import type { Range } from './transpose'
 
-export type ViewMode = 'classic' | 'mirror'
-
 export interface StaffLine {
   midi: number
   sharp: boolean
 }
 
-/** Vertical mapping of pitches, shared by both view modes. */
+/** Vertical mapping of pitches on the railway. */
 export interface PitchLayout {
   yFor: (midi: number) => number
   lines: StaffLine[]
@@ -23,7 +21,7 @@ export interface PitchLayout {
   pillH: number
   /** Smallest distance between two visible lines (sizes the labels). */
   minGap: number
-  /** Whether a note can be played on the instrument (mirror mode only checks this). */
+  /** Whether a note can be played on the instrument. */
   inRange: (midi: number) => boolean
 }
 
@@ -52,48 +50,11 @@ export function frameRange(songRange: Range): { top: number; bottom: number } {
 }
 
 /**
- * "Classic" layout (as in the reference videos): equal spacing per semitone,
- * low notes on top, high notes at the bottom, framed to the song's range.
- * Lines exist only for natural notes; sharps sit between them.
- */
-export function classicLayout(
-  songRange: Range,
-  areaTop: number,
-  areaHeight: number,
-  used: Set<number> | null = null,
-): PitchLayout {
-  const { top, bottom } = frameRange(songRange)
-
-  const span = bottom - top
-  // Leave one semitone of margin above and below for note pills.
-  const semitonePx = areaHeight / (span + 2)
-  const originY = areaTop + semitonePx
-  const yFor = (midi: number) => originY + (midi - top) * semitonePx
-
-  const lines: StaffLine[] = []
-  for (let m = top; m <= bottom; m++) {
-    if (isSharp(m)) continue
-    if (used && !used.has(m)) continue
-    lines.push({ midi: m, sharp: false })
-  }
-  return {
-    yFor,
-    lines,
-    top: yFor(top) - semitonePx * 0.6,
-    bottom: yFor(bottom) + semitonePx * 0.6,
-    stemTop: yFor(top) - semitonePx * 1.2,
-    stemBottom: yFor(bottom) + semitonePx * 1.2,
-    pillH: clamp(semitonePx * 1.5, 18, 44),
-    minGap: minGap(lines, yFor, semitonePx * 2),
-    inRange: () => true,
-  }
-}
-
-/**
- * "Calibrated" layout: spacing follows the real (calibrated) stem, so high notes
- * sit closer together, but framed to the song's range like the classic view,
- * so the song fills the screen. Without `used`, natural notes get lines; with it,
- * only the song's notes do (sharps included, as spacing is no longer even).
+ * "Calibrated" layout: a mirror of the whole calibrated stem, so each height on
+ * screen is where the finger goes (high notes sit closer together). The frame is
+ * the stem's range, widened only if the song goes past it. Without `used`, natural
+ * notes get lines; with it, only the song's notes do (sharps included, as spacing
+ * is no longer even).
  */
 export function mirrorLayout(
   songRange: Range,
@@ -103,10 +64,12 @@ export function mirrorLayout(
   areaHeight: number,
   used: Set<number> | null = null,
 ): PitchLayout {
-  const { top, bottom } = frameRange(songRange)
+  const song = frameRange(songRange)
+  const top = Math.min(song.top, stemRange.low)
+  const bottom = Math.max(song.bottom, stemRange.high)
   const span = stemRange.high - stemRange.low
   const pos = (midi: number) => stemPosition(midi - stemRange.low, span, anchors)
-  // Three quarters of a semitone of margin around the framed range, measured on the stem.
+  // Three quarters of a semitone of margin around the frame, measured on the stem.
   const p0 = pos(top - 0.75)
   const p1 = pos(bottom + 0.75)
   const scale = areaHeight / Math.max(p1 - p0, 1e-6)

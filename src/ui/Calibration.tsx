@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { noteNameWithOctave } from '../core/pitch'
-import { activeRange, isFactoryId, type Profile, type SwitchPos } from '../core/profile'
+import { activeRange, factoryCalibration, isFactoryId, type Profile, type SwitchPos } from '../core/profile'
 import { stemPosition } from '../core/stemModel'
 import { t } from '../i18n'
 import { activeProfile, useStore } from '../state/store'
@@ -59,16 +59,8 @@ export function Calibration({ onClose }: { onClose: () => void }) {
           >
             {t.duplicate}
           </button>
-          {isFactoryId(draft.id) ? (
-            <button
-              onClick={() => {
-                store.resetProfile(draft.id)
-                setDraft(structuredClone(useStore.getState().profiles.find((p) => p.id === draft.id)!))
-              }}
-            >
-              {t.resetFactory}
-            </button>
-          ) : (
+          <button onClick={() => setDraft(factoryCalibration(draft))}>{t.resetFactory}</button>
+          {!isFactoryId(draft.id) && (
             <button
               onClick={() => {
                 store.deleteProfile(draft.id)

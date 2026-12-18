@@ -1,7 +1,8 @@
 import { Application, BitmapText, Container, Graphics } from 'pixi.js'
-import { classicLayout, mirrorLayout, type PitchLayout, type ViewMode } from '../core/layout'
+import { mirrorLayout, type PitchLayout } from '../core/layout'
 import { noteColor, noteName, type NamingStyle } from '../core/pitch'
 import type { Anchor } from '../core/profile'
+import { pitchDistance, type NoteStatus } from '../core/scoring'
 import { noteRange, type Range } from '../core/transpose'
 import type { Chart } from '../core/types'
 
@@ -11,15 +12,23 @@ export interface RailwayOptions {
   naming: NamingStyle
   zoom: number
   loop: { a: number | null; b: number | null }
-  viewMode: ViewMode
   hideUnused: boolean
   /** Active switch range of the instrument and its calibration (mirror mode). */
   stemRange: Range
   anchors: Anchor[]
 }
 
+/** Live mic practice state the railway draws (read every frame). */
+export interface PracticeView {
+  statuses: NoteStatus[] | null
+  detected: number | null
+  waiting: number | null
+  octaveStrict: boolean
+}
+
 interface NoteSprite {
   view: Container
+  ring: Graphics
   time: number
   end: number
   midi: number
@@ -30,6 +39,7 @@ const BG = 0xf6f5f1
 const LINE = 0x6b6b6b
 const BAR = 0x3a3a3a
 const OUT_OF_RANGE = 0xd12f2f
+const HIT = 0x2e9d4f
 const STEM_W = 46
 const LABEL_COL = 44
 const MARGIN_Y = 24
@@ -43,7 +53,6 @@ const REBUILD_KEYS: (keyof RailwayOptions)[] = [
   'transpose',
   'naming',
   'zoom',
-  'viewMode',
   'hideUnused',
   'stemRange',
   'anchors',
@@ -73,11 +82,20 @@ export class Railway {
 
   private getTime: () => number
   private getSilentBefore: () => number | null
+  private getPractice: () => PracticeView | null
 
-  /** `getSilentBefore`: notes before this song time are dimmed (count-in from mid-song). */
-  constructor(getTime: () => number, getSilentBefore: () => number | null = () => null) {
+  /**
+   * `getSilentBefore`: notes before this song time are dimmed (count-in from mid-song).
+   * `getPractice`: mic practice state (hits, misses, waiting note, heard pitch).
+   */
+  constructor(
+    getTime: () => number,
+    getSilentBefore: () => number | null = () => null,
+    getPractice: () => PracticeView | null = () => null,
+  ) {
     this.getTime = getTime
     this.getSilentBefore = getSilentBefore
+    this.getPractice = getPractice
   }
 
   async mount(el: HTMLElement) {
@@ -117,17 +135,14 @@ export class Railway {
 
   private rebuild() {
     if (!this.ready || !this.opts) return
-    const { chart, transpose, viewMode, hideUnused, stemRange, anchors } = this.opts
+    const { chart, transpose, hideUnused, stemRange, anchors } = this.opts
     const w = this.app.screen.width
     const h = this.app.screen.height
     const used = hideUnused ? new Set(chart.notes.map((n) => n.midi + transpose)) : null
 
     const range = noteRange(chart.notes) ?? { low: 60, high: 72 }
     const songRange = { low: range.low + transpose, high: range.high + transpose }
-    this.layout =
-      viewMode === 'mirror'
-        ? mirrorLayout(songRange, stemRange, anchors, MARGIN_Y, h - MARGIN_Y * 2, used)
-        : classicLayout(songRange, MARGIN_Y, h - MARGIN_Y * 2, used)
+    this.layout = mirrorLayout(songRange, stemRange, anchors, MARGIN_Y, h - MARGIN_Y * 2, used)
     this.hitX = LABEL_COL + STEM_W + 8
     // Notes disappear into the stem: nothing is drawn left of its middle.
     const clipX = LABEL_COL + STEM_W / 2
@@ -207,11 +222,16 @@ export class Railway {
       })
       label.anchor.set(width <= pillH ? 0.5 : 0, 0.5)
       label.position.set(width <= pillH ? width / 2 : pillH * 0.38, 0)
-      view.addChild(pill, label)
+      // Green outline shown once the note was played right (mic practice).
+      const ring = new Graphics()
+        .roundRect(-3, -pillH / 2 - 3, width + 6, pillH + 6, pillH / 2 + 3)
+        .stroke({ width: 3, color: HIT })
+      ring.visible = false
+      view.addChild(pill, label, ring)
       view.y = L.yFor(midi)
       view.visible = false
       this.notesLayer.addChild(view)
-      this.sprites.push({ view, time: n.time, end: n.time + n.duration, midi, width })
+      this.sprites.push({ view, ring, time: n.time, end: n.time + n.duration, midi, width })
     }
   }
 
@@ -226,8 +246,14 @@ export class Railway {
     const L = this.layout
     const xAt = (time: number) => this.hitX + (time - t) * zoom
 
+    const practice = this.getPractice()
+    const statuses = practice?.statuses ?? null
+    const pulse = 0.65 + 0.35 * Math.sin(performance.now() / 120)
+
     let active: NoteSprite | null = null
-    for (const s of this.sprites) {
+    let upcoming: NoteSprite | null = null
+    for (let i = 0; i < this.sprites.length; i++) {
+      const s = this.sprites[i]
       const x = xAt(s.time)
       const visible = x < w && x + s.width > this.hitX - 4
       s.view.visible = visible
@@ -235,9 +261,16 @@ export class Railway {
       s.view.x = x
       const silent = s.time < silentBefore - 1e-6
       const isActive = !silent && t >= s.time && t < s.end
-      s.view.alpha = silent ? 0.2 : s.end < t ? 0.35 : 1
+      const status = statuses?.[i]
+      s.ring.visible = status === 'hit'
+      if (practice?.waiting === i) s.view.alpha = pulse
+      else if (status === 'miss') s.view.alpha = 0.2
+      else if (status === 'hit') s.view.alpha = s.end < t ? 0.7 : 1
+      else s.view.alpha = silent ? 0.2 : s.end < t ? 0.35 : 1
       if (isActive) active = s
+      if (!upcoming && s.time > t) upcoming = s
     }
+    if (practice?.waiting !== null && practice?.waiting !== undefined) active = this.sprites[practice.waiting] ?? active
 
     // Bar lines (dark) and beats (light).
     const spb = 60 / chart.bpm
@@ -269,5 +302,31 @@ export class Railway {
       ind.circle(LABEL_COL + STEM_W / 2, y, r).fill({ color: noteColor(active.midi) }).stroke({ width: 2, color: 0xffffff })
     }
     ind.moveTo(this.hitX, top).lineTo(this.hitX, bottom).stroke({ width: 3, color: 0x2f2f33, alpha: 0.9 })
+
+    // What the mic hears: a ring on the stem (folded next to the target if octave-agnostic).
+    if (practice && practice.detected !== null) {
+      // Compare with the note on the line, or the one about to arrive (early hits count).
+      const soon = upcoming && (upcoming.time - t) * zoom < 40 ? upcoming : null
+      const ref = (active ?? soon)?.midi ?? null
+      let heard = practice.detected
+      if (ref !== null && !practice.octaveStrict) heard = ref + pitchDistance(heard, ref, false)
+      const onTarget = ref !== null && Math.abs(heard - ref) * 100 <= 50
+      const r = Math.max(9, Math.min(17, L.pillH * 0.48))
+      const cx = LABEL_COL + STEM_W / 2
+      // Out of view: pin the ring to the edge with an arrow pointing where the pitch is.
+      const lo = L.stemTop + r + 2
+      const hi = Math.min(this.app.screen.height - 6, L.stemBottom) - r - 2
+      const rawY = L.yFor(heard)
+      const y = Math.max(lo, Math.min(hi, rawY))
+      const color = onTarget ? HIT : 0xffffff
+      ind.circle(cx, y, r).stroke({ width: 3, color })
+      if (rawY < lo || rawY > hi) {
+        const dir = rawY < lo ? -1 : 1
+        const tip = y + dir * (r + 9)
+        ind.poly([cx - 6, tip - dir * 7, cx + 6, tip - dir * 7, cx, tip]).fill({ color: 0xffffff }).stroke({ width: 1.5, color: 0x2f2f33 })
+      } else {
+        ind.moveTo(this.hitX, y).lineTo(this.hitX + 26, y).stroke({ width: 3, color: onTarget ? HIT : 0x2f2f33 })
+      }
+    }
   }
 }

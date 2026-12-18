@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { player } from '../audio/player'
 import { noteNameWithOctave } from '../core/pitch'
 import { t } from '../i18n'
-import type { SwitchPos } from '../core/profile'
+import { isCalibrated, type SwitchPos } from '../core/profile'
 import { RATE_MAX, RATE_MIN, ZOOM_MAX, ZOOM_MIN, activeProfile, useStore } from '../state/store'
 import { formatTime, useIsPlaying, useSongTime } from './usePlayback'
 
@@ -40,6 +40,15 @@ export function Controls({ onCalibrate }: { onCalibrate: () => void }) {
           />
         </div>
         <span className="time">{formatTime(duration)}</span>
+        <button
+          className={`icon ${s.micOn ? 'on mic-on' : ''}`}
+          title={s.micOn ? t.micStop : t.micListen}
+          aria-label={s.micOn ? t.micStop : t.micListen}
+          aria-pressed={s.micOn}
+          onClick={() => s.setMicOn(!s.micOn)}
+        >
+          🎤
+        </button>
         <button className={`icon only-short ${open ? 'on' : ''}`} title={t.settings} aria-label={t.settings} aria-expanded={open} onClick={() => setOpen(!open)}>
           ⚙
         </button>
@@ -67,6 +76,16 @@ export function Controls({ onCalibrate }: { onCalibrate: () => void }) {
               ))}
             </select>
             <button onClick={onCalibrate}>{t.calibrate}</button>
+            {isCalibrated(profile) && (
+              <button
+                title={t.resetCalibrationHint}
+                onClick={() => {
+                  if (confirm(t.resetCalibrationConfirm)) s.resetProfile(profile.id)
+                }}
+              >
+                {t.resetCalibration}
+              </button>
+            )}
           </div>
         </div>
 
@@ -78,14 +97,6 @@ export function Controls({ onCalibrate }: { onCalibrate: () => void }) {
                 {t.switchLabels[sw]}
               </button>
             ))}
-          </div>
-        </div>
-
-        <div className="field">
-          <span>{t.view}</span>
-          <div className="group">
-            <button className={s.viewMode === 'classic' ? 'on' : ''} onClick={() => s.setViewMode('classic')}>{t.classic}</button>
-            <button className={s.viewMode === 'mirror' ? 'on' : ''} onClick={() => s.setViewMode('mirror')}>{t.mirror}</button>
           </div>
         </div>
 
@@ -144,6 +155,32 @@ export function Controls({ onCalibrate }: { onCalibrate: () => void }) {
             </button>
             <input type="range" min={0} max={1} step={0.05} value={s.guideVolume} onChange={(e) => s.setGuide(Number(e.target.value), false)} aria-label={t.guide} />
           </div>
+        </div>
+
+        <div className="field">
+          <span>
+            {t.micMode} <b>±{s.toleranceCents}¢</b>
+          </span>
+          <div className="group wrap">
+            <button className={s.waitMode ? 'on' : ''} onClick={() => s.setMicSettings({ waitMode: !s.waitMode })} title={t.waitHint}>
+              {t.waitMode}
+            </button>
+            <button className={s.octaveStrict ? '' : 'on'} onClick={() => s.setMicSettings({ octaveStrict: !s.octaveStrict })}>
+              {s.octaveStrict ? t.octaveExact : t.octaveAny}
+            </button>
+            <button className={s.guideWithMic ? 'on' : ''} onClick={() => s.setMicSettings({ guideWithMic: !s.guideWithMic })} title={t.guideWithMicHint}>
+              {t.guideWithMic}
+            </button>
+          </div>
+          <input
+            type="range"
+            min={15}
+            max={100}
+            step={5}
+            value={s.toleranceCents}
+            onChange={(e) => s.setMicSettings({ toleranceCents: Number(e.target.value) })}
+            aria-label={t.tolerance}
+          />
         </div>
 
         <div className="field">

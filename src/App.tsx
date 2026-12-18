@@ -7,6 +7,7 @@ import { useStore } from './state/store'
 import { Calibration } from './ui/Calibration'
 import { Controls } from './ui/Controls'
 import { CountInOverlay } from './ui/CountInOverlay'
+import { PracticeHud, PracticeResult } from './ui/PracticeHud'
 import { RailwayView } from './ui/RailwayView'
 import { TrackPicker } from './ui/TrackPicker'
 
@@ -73,15 +74,18 @@ export default function App() {
       <main className="stage">
         <RailwayView />
         <CountInOverlay />
+        <PracticeHud />
       </main>
 
       <Controls
         onCalibrate={() => {
           player.pause()
+          useStore.getState().setMicOn(false)
           setCalibrating(true)
         }}
       />
 
+      <PracticeResult />
       {calibrating && <Calibration onClose={() => setCalibrating(false)} />}
       {parsed && <TrackPicker parsed={parsed} onPick={(i) => pick(parsed, i)} onCancel={() => setParsed(null)} />}
     </div>

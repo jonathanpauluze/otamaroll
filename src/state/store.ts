@@ -2,12 +2,11 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { player } from '../audio/player'
 import { demoChart } from '../core/demo'
-import type { ViewMode } from '../core/layout'
 import type { NamingStyle } from '../core/pitch'
 import {
   activeRange,
   comfortRange,
-  factoryProfile,
+  factoryCalibration,
   factoryProfiles,
   isFactoryId,
   newProfileId,
@@ -37,9 +36,15 @@ interface State {
   notice: string | null
   profiles: Profile[]
   activeProfileId: string
-  viewMode: ViewMode
   /** Show only the lines of notes the song uses (positions do not change). */
   hideUnused: boolean
+  /** Mic practice (not persisted: the browser asks permission each session). */
+  micOn: boolean
+  toleranceCents: number
+  octaveStrict: boolean
+  waitMode: boolean
+  /** Keep the guide audible while the mic listens (headphones recommended). */
+  guideWithMic: boolean
 
   loadChart: (chart: Chart, notice?: string | null) => void
   setTranspose: (semitones: number) => void
@@ -60,8 +65,9 @@ interface State {
   deleteProfile: (id: string) => void
   resetProfile: (id: string) => void
   setSwitch: (pos: SwitchPos) => void
-  setViewMode: (mode: ViewMode) => void
   setHideUnused: (on: boolean) => void
+  setMicOn: (on: boolean) => void
+  setMicSettings: (patch: Partial<Pick<State, 'toleranceCents' | 'octaveStrict' | 'waitMode' | 'guideWithMic'>>) => void
 }
 
 export function activeProfile(s: Pick<State, 'profiles' | 'activeProfileId'>): Profile {
@@ -88,8 +94,12 @@ export const useStore = create<State>()(
       notice: null,
       profiles: factoryProfiles(),
       activeProfileId: 'standard',
-      viewMode: 'classic',
       hideUnused: true,
+      micOn: false,
+      toleranceCents: 40,
+      octaveStrict: false,
+      waitMode: false,
+      guideWithMic: false,
 
       loadChart: (chart, notice = null) => {
         player.setChart(chart)
@@ -160,15 +170,16 @@ export const useStore = create<State>()(
         get().autoTranspose()
       },
       resetProfile: (id) => {
-        if (!isFactoryId(id)) return
-        get().saveProfile(factoryProfile(id as 'standard' | 'deluxe'))
+        const p = get().profiles.find((x) => x.id === id)
+        if (p) get().saveProfile(factoryCalibration(p))
       },
       setSwitch: (pos) => {
         const p = activeProfile(get())
         get().saveProfile({ ...p, switch: pos })
       },
-      setViewMode: (viewMode) => set({ viewMode }),
       setHideUnused: (hideUnused) => set({ hideUnused }),
+      setMicOn: (micOn) => set({ micOn }),
+      setMicSettings: (patch) => set(patch),
     }),
     {
       name: 'otamaroll',
@@ -187,8 +198,11 @@ export const useStore = create<State>()(
         naming: s.naming,
         profiles: s.profiles,
         activeProfileId: s.activeProfileId,
-        viewMode: s.viewMode,
         hideUnused: s.hideUnused,
+        toleranceCents: s.toleranceCents,
+        octaveStrict: s.octaveStrict,
+        waitMode: s.waitMode,
+        guideWithMic: s.guideWithMic,
       }),
       onRehydrateStorage: () => (s) => {
         if (!s) return
