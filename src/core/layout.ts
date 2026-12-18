@@ -21,6 +21,9 @@ export interface PitchLayout {
   pillH: number
   /** Smallest distance between two visible lines (sizes the labels). */
   minGap: number
+  /** Lowest and highest framed pitch. */
+  low: number
+  high: number
   /** Whether a note can be played on the instrument. */
   inRange: (midi: number) => boolean
 }
@@ -53,8 +56,8 @@ export function frameRange(songRange: Range): { top: number; bottom: number } {
  * "Calibrated" layout: a mirror of the whole calibrated stem, so each height on
  * screen is where the finger goes (high notes sit closer together). The frame is
  * the stem's range, widened only if the song goes past it. Without `used`, natural
- * notes get lines; with it, only the song's notes do (sharps included, as spacing
- * is no longer even).
+ * notes get lines; with a set, only the song's notes do (sharps included, as spacing
+ * is no longer even); with 'all', every semitone does (editor).
  */
 export function mirrorLayout(
   songRange: Range,
@@ -62,7 +65,7 @@ export function mirrorLayout(
   anchors: Anchor[],
   areaTop: number,
   areaHeight: number,
-  used: Set<number> | null = null,
+  used: Set<number> | 'all' | null = null,
 ): PitchLayout {
   const song = frameRange(songRange)
   const top = Math.min(song.top, stemRange.low)
@@ -78,7 +81,7 @@ export function mirrorLayout(
   const lines: StaffLine[] = []
   for (let m = top; m <= bottom; m++) {
     const sharp = isSharp(m)
-    if (used ? !used.has(m) : sharp) continue
+    if (used === 'all' ? false : used ? !used.has(m) : sharp) continue
     lines.push({ midi: m, sharp })
   }
   // Pills sized by the tightest semitone in view (the high end).
@@ -92,6 +95,22 @@ export function mirrorLayout(
     stemBottom: yFor(bottom) + tightest * 1.4,
     pillH: clamp(tightest * 1.5, 16, 44),
     minGap: minGap(lines, yFor, tightest * 2),
+    low: top,
+    high: bottom,
     inRange: (m) => m >= stemRange.low && m <= stemRange.high,
   }
+}
+
+/** Pitch whose line is nearest to `y` (the layout is monotonic: lower pitch, higher on screen). */
+export function midiAtY(L: PitchLayout, y: number): number {
+  let best = L.low
+  let bestD = Infinity
+  for (let m = L.low - 6; m <= L.high + 6; m++) {
+    const d = Math.abs(L.yFor(m) - y)
+    if (d < bestD) {
+      bestD = d
+      best = m
+    }
+  }
+  return best
 }

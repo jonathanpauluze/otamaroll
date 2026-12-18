@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { player } from './audio/player'
 import { demoChart } from './core/demo'
 import { parseMidi, trackToChart, type ParsedMidi } from './core/midiImport'
+import { parseChartJson } from './core/editor'
+import { editorKey } from './editor/editorInput'
+import { EditorBar } from './ui/EditorBar'
 import { t } from './i18n'
-import { useStore } from './state/store'
+import { isCompact, useStore } from './state/store'
 import { Calibration } from './ui/Calibration'
 import { Controls } from './ui/Controls'
+import { SettingsPanel } from './ui/SettingsPanel'
 import { CountInOverlay } from './ui/CountInOverlay'
 import { PracticeHud, PracticeResult } from './ui/PracticeHud'
 import { RailwayView } from './ui/RailwayView'
@@ -19,8 +23,18 @@ export default function App() {
   const notice = useStore((s) => s.notice)
   const loadChart = useStore((s) => s.loadChart)
   const dismissNotice = useStore((s) => s.dismissNotice)
+  const editing = useStore((s) => s.editing)
+  const setEditing = useStore((s) => s.setEditing)
 
   async function onFile(file: File) {
+    if (/\.json$/i.test(file.name) || file.type === 'application/json') {
+      try {
+        loadChart(parseChartJson(await file.text(), t.untitled))
+      } catch {
+        useStore.setState({ notice: t.invalidChart })
+      }
+      return
+    }
     try {
       const p = parseMidi(await file.arrayBuffer(), file.name)
       if (p.tracks.length === 0) return useStore.setState({ notice: t.noTracks })
@@ -49,12 +63,15 @@ export default function App() {
         <span className="song-title" title={title}>{title}</span>
         <div className="group">
           <button onClick={() => loadChart(demoChart())}>{t.demo}</button>
-          <button className="primary" onClick={() => fileRef.current?.click()}>{t.openMidi}</button>
+          <button className={editing ? 'on' : ''} onClick={() => setEditing(!editing)} title={t.editHint}>
+            {editing ? t.done : t.edit}
+          </button>
+          <button className="primary" onClick={() => fileRef.current?.click()} title={t.openHint}>{t.open}</button>
         </div>
         <input
           ref={fileRef}
           type="file"
-          accept=".mid,.midi,audio/midi,audio/x-midi"
+          accept=".mid,.midi,.json,audio/midi,audio/x-midi,application/json"
           hidden
           onChange={(e) => {
             const f = e.target.files?.[0]
@@ -71,19 +88,27 @@ export default function App() {
         </div>
       )}
 
-      <main className="stage">
-        <RailwayView />
-        <CountInOverlay />
-        <PracticeHud />
-      </main>
+      {editing && <EditorBar />}
 
-      <Controls
-        onCalibrate={() => {
-          player.pause()
-          useStore.getState().setMicOn(false)
-          setCalibrating(true)
-        }}
-      />
+      <div className="workspace">
+        <main className="stage">
+          <RailwayView />
+          <CountInOverlay />
+          <PracticeHud />
+        </main>
+        <SettingsPanel
+          onCalibrate={() => {
+            player.pause()
+            const st = useStore.getState()
+            st.setMicOn(false)
+            // The sheet would sit over the calibration on phones.
+            if (isCompact()) st.setSettingsOpen(false)
+            setCalibrating(true)
+          }}
+        />
+      </div>
+
+      <Controls />
 
       <PracticeResult />
       {calibrating && <Calibration onClose={() => setCalibrating(false)} />}
@@ -98,6 +123,10 @@ function useKeyboardShortcuts() {
       const target = e.target as HTMLElement
       if (target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'range') return
       if (target.tagName === 'SELECT' || document.querySelector('[aria-modal="true"]')) return
+      if (editorKey(e)) {
+        e.preventDefault()
+        return
+      }
       const s = useStore.getState()
       switch (e.key) {
         case ' ':
@@ -114,13 +143,16 @@ function useKeyboardShortcuts() {
           break
         case 'a':
         case 'A':
+          if (s.editing) break
           s.setLoopA(Math.max(0, player.visualTime()))
           break
         case 'b':
         case 'B':
+          if (s.editing) break
           s.setLoopB(Math.max(0, player.visualTime()))
           break
         case 'Escape':
+          if (s.editing) break
           s.clearLoop()
           break
       }

@@ -3,6 +3,7 @@ import { player } from '../audio/player'
 import { practice } from '../practice/practice'
 import { activeRange } from '../core/profile'
 import { Railway } from '../render/railway'
+import { attachEditor } from '../editor/editorInput'
 import { activeProfile, useStore } from '../state/store'
 
 export function RailwayView() {
@@ -18,6 +19,9 @@ export function RailwayView() {
   const profile = useStore(activeProfile)
   const stemRange = activeRange(profile)
   const anchors = profile.anchors
+  const editing = useStore((s) => s.editing)
+  const grid = useStore((s) => s.grid)
+  const selected = useStore((s) => s.selected)
 
   useEffect(() => {
     const railway = new Railway(
@@ -30,8 +34,11 @@ export function RailwayView() {
       },
     )
     railwayRef.current = railway
+    if (import.meta.env.DEV) (window as unknown as { __railway: Railway }).__railway = railway
     void railway.mount(hostRef.current!)
+    const detach = attachEditor(hostRef.current!, () => railwayRef.current)
     return () => {
+      detach()
       railway.destroy()
       railwayRef.current = null
     }
@@ -48,8 +55,11 @@ export function RailwayView() {
       hideUnused,
       stemRange,
       anchors,
+      editing,
+      grid,
+      selected,
     })
-  }, [chart, transpose, naming, zoom, loopA, loopB, hideUnused, stemRange, anchors])
+  }, [chart, transpose, naming, zoom, loopA, loopB, hideUnused, stemRange, anchors, editing, grid, selected])
 
-  return <div className="railway" ref={hostRef} />
+  return <div className={editing ? 'railway editing' : 'railway'} ref={hostRef} />
 }

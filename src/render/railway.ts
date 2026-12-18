@@ -1,5 +1,6 @@
 import { Application, BitmapText, Container, Graphics } from 'pixi.js'
-import { mirrorLayout, type PitchLayout } from '../core/layout'
+import { midiAtY, mirrorLayout, type PitchLayout } from '../core/layout'
+import { gridStep, type GridDiv } from '../core/editor'
 import { noteColor, noteName, type NamingStyle } from '../core/pitch'
 import type { Anchor } from '../core/profile'
 import { pitchDistance, type NoteStatus } from '../core/scoring'
@@ -16,6 +17,17 @@ export interface RailwayOptions {
   /** Active switch range of the instrument and its calibration (mirror mode). */
   stemRange: Range
   anchors: Anchor[]
+  /** Chart editor: every semitone gets a line, grid lines, true note lengths. */
+  editing: boolean
+  grid: GridDiv
+  selected: number | null
+}
+
+/** What is under the pointer in the editor. */
+export interface NoteHit {
+  index: number
+  /** 'end': the right edge (resize); 'body': the rest (move). */
+  part: 'body' | 'end'
 }
 
 /** Live mic practice state the railway draws (read every frame). */
@@ -29,6 +41,7 @@ export interface PracticeView {
 interface NoteSprite {
   view: Container
   ring: Graphics
+  sel: Graphics
   time: number
   end: number
   midi: number
@@ -56,6 +69,7 @@ const REBUILD_KEYS: (keyof RailwayOptions)[] = [
   'hideUnused',
   'stemRange',
   'anchors',
+  'editing',
 ]
 
 /**
@@ -66,6 +80,7 @@ export class Railway {
   private app = new Application()
   private ready = false
   private destroyed = false
+  private resizeObserver: ResizeObserver | null = null
 
   private staff = new Graphics()
   private bars = new Graphics()
@@ -114,6 +129,12 @@ export class Railway {
     this.app.stage.addChild(this.loopShade, this.staff, this.bars, this.notesLayer, this.stemLayer, this.indicator, this.notesMask)
     this.notesLayer.mask = this.notesMask
     this.app.renderer.on('resize', () => this.rebuild())
+    // `resizeTo` only follows window resizes; panels opening above or below change the host too.
+    this.resizeObserver = new ResizeObserver(() => {
+      this.app.resize()
+      this.rebuild()
+    })
+    this.resizeObserver.observe(el)
     this.app.ticker.add(() => this.frame())
     this.ready = true
     this.rebuild()
@@ -121,6 +142,7 @@ export class Railway {
 
   destroy() {
     this.destroyed = true
+    this.resizeObserver?.disconnect()
     if (this.ready) this.app.destroy(true, { children: true })
   }
 
@@ -138,7 +160,7 @@ export class Railway {
     const { chart, transpose, hideUnused, stemRange, anchors } = this.opts
     const w = this.app.screen.width
     const h = this.app.screen.height
-    const used = hideUnused ? new Set(chart.notes.map((n) => n.midi + transpose)) : null
+    const used = this.opts.editing ? 'all' : hideUnused ? new Set(chart.notes.map((n) => n.midi + transpose)) : null
 
     const range = noteRange(chart.notes) ?? { low: 60, high: 72 }
     const songRange = { low: range.low + transpose, high: range.high + transpose }
@@ -210,7 +232,8 @@ export class Railway {
       const midi = n.midi + transpose
       const color = noteColor(midi)
       const ok = L.inRange(midi)
-      const width = Math.max(pillH, n.duration * zoom)
+      // The editor shows true lengths (a small gap keeps neighbours apart).
+      const width = this.opts!.editing ? Math.max(6, n.duration * zoom - 2) : Math.max(pillH, n.duration * zoom)
       const view = new Container()
       const pill = new Graphics()
         .roundRect(0, -pillH / 2, width, pillH, pillH / 2)
@@ -227,11 +250,16 @@ export class Railway {
         .roundRect(-3, -pillH / 2 - 3, width + 6, pillH + 6, pillH / 2 + 3)
         .stroke({ width: 3, color: HIT })
       ring.visible = false
-      view.addChild(pill, label, ring)
+      const sel = new Graphics()
+        .roundRect(-3, -pillH / 2 - 3, width + 6, pillH + 6, pillH / 2 + 3)
+        .stroke({ width: 3, color: 0x1f1f24 })
+      sel.visible = false
+      if (width < fontSize * 0.9) label.visible = false
+      view.addChild(pill, label, ring, sel)
       view.y = L.yFor(midi)
       view.visible = false
       this.notesLayer.addChild(view)
-      this.sprites.push({ view, ring, time: n.time, end: n.time + n.duration, midi, width })
+      this.sprites.push({ view, ring, sel, time: n.time, end: n.time + n.duration, midi, width })
     }
   }
 
@@ -241,7 +269,7 @@ export class Railway {
     if (!this.layout || !this.opts) return
     const t = this.getTime()
     const silentBefore = this.getSilentBefore() ?? -Infinity
-    const { zoom, chart, loop } = this.opts
+    const { zoom, chart, loop, editing, selected, grid } = this.opts
     const w = this.app.screen.width
     const L = this.layout
     const xAt = (time: number) => this.hitX + (time - t) * zoom
@@ -263,7 +291,9 @@ export class Railway {
       const isActive = !silent && t >= s.time && t < s.end
       const status = statuses?.[i]
       s.ring.visible = status === 'hit'
-      if (practice?.waiting === i) s.view.alpha = pulse
+      s.sel.visible = editing && selected === i
+      if (editing) s.view.alpha = 1
+      else if (practice?.waiting === i) s.view.alpha = pulse
       else if (status === 'miss') s.view.alpha = 0.2
       else if (status === 'hit') s.view.alpha = s.end < t ? 0.7 : 1
       else s.view.alpha = silent ? 0.2 : s.end < t ? 0.35 : 1
@@ -283,7 +313,20 @@ export class Railway {
       const x = xAt(b * spb)
       if (x < this.hitX) continue
       const isBar = Math.abs(b % beatsPerBar) < 1e-6
-      g.moveTo(x, top).lineTo(x, bottom).stroke({ width: isBar ? 2 : 1, color: BAR, alpha: isBar ? 0.85 : 0.12 })
+      g.moveTo(x, top).lineTo(x, bottom).stroke({ width: isBar ? 2 : 1, color: BAR, alpha: isBar ? 0.85 : editing ? 0.3 : 0.12 })
+    }
+    // Editor grid: subdivisions between the beats.
+    const step = gridStep(chart.bpm, grid)
+    if (editing && step < spb - 1e-6) {
+      const first = Math.max(0, Math.floor((t - this.hitX / zoom) / step))
+      const last = Math.ceil((t + (w - this.hitX) / zoom) / step)
+      for (let k = first; k <= last; k++) {
+        const time = k * step
+        if (Math.abs(time / spb - Math.round(time / spb)) < 1e-6) continue
+        const x = xAt(time)
+        if (x < this.hitX) continue
+        g.moveTo(x, top).lineTo(x, bottom).stroke({ width: 1, color: BAR, alpha: 0.08 })
+      }
     }
 
     // Loop region shading.
@@ -329,4 +372,42 @@ export class Railway {
       }
     }
   }
+
+  /* ---------- editor hit testing (canvas coordinates) ---------- */
+
+  /** X of the play line; the editor ignores clicks left of it (the stem). */
+  get playLineX() {
+    return this.hitX
+  }
+
+  /** Song time under x. */
+  timeAt(x: number) {
+    return this.getTime() + (x - this.hitX) / (this.opts?.zoom ?? 180)
+  }
+
+  /** Displayed (transposed) pitch nearest to y. */
+  midiAt(y: number) {
+    return this.layout ? midiAtY(this.layout, y) : 60
+  }
+
+  /** The note under (x, y), if any. */
+  noteAt(x: number, y: number): NoteHit | null {
+    const L = this.layout
+    if (!L) return null
+    const half = L.pillH / 2
+    // A note's own pitch row counts too: rows can be taller than the pill.
+    const rowMidi = midiAtY(L, y)
+    // Topmost first (later notes are drawn above earlier ones).
+    for (let i = this.sprites.length - 1; i >= 0; i--) {
+      const s = this.sprites[i]
+      if (!s.view.visible) continue
+      const x0 = s.view.x
+      if (x < x0 - 2 || x > x0 + s.width + 2) continue
+      if (Math.abs(y - s.view.y) > half && s.midi !== rowMidi) continue
+      const grip = Math.min(10, s.width / 3)
+      return { index: i, part: x >= x0 + s.width - grip ? 'end' : 'body' }
+    }
+    return null
+  }
+
 }

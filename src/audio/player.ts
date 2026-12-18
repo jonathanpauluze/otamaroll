@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 import { midiToFreq } from '../core/pitch'
 import type { Chart, ChartNote } from '../core/types'
+import { createGuideVoice, type GuideTimbre, type GuideVoice } from './timbre'
 
 export interface LoopRange {
   a: number
@@ -36,7 +37,9 @@ export class Player {
   /** Song time where the running count-in ends (null when not counting in). */
   private countInTarget: number | null = null
 
-  private synth: Tone.Synth | null = null
+  private voice: GuideVoice | null = null
+  private timbre: GuideTimbre = 'otamatone'
+  private tailRoom = 0
   private click: Tone.Synth | null = null
   private guideGain: Tone.Gain | null = null
   private guideVolume = 0.6
@@ -49,14 +52,64 @@ export class Player {
 
   setChart(chart: Chart | null) {
     this.stop()
+    this.loadNotes(chart)
+    this.loop = null
+    this.pausedAt = 0
+    this.emit()
+  }
+
+  /** Swaps the notes in place (editor): the playhead stays where it is. */
+  updateChart(chart: Chart) {
+    const at = this.visualTime()
+    const wasPlaying = this.playing
+    this.halt()
+    this.loadNotes(chart)
+    this.pausedAt = Math.max(0, at)
+    if (wasPlaying) this.startAt(this.pausedAt)
+    this.emit()
+  }
+
+  private loadNotes(chart: Chart | null) {
     this.notes = chart ? [...chart.notes].sort((a, b) => a.time - b.time) : []
     this.bpm = chart?.bpm ?? 120
     this.beatsPerBar = chart?.timeSignature[0] ?? 4
     const last = this.notes[this.notes.length - 1]
     this.endTime = last ? last.time + last.duration : 0
-    this.loop = null
-    this.pausedAt = 0
+  }
+
+  /** Extra seconds past the last note that can be scrolled to (room to write in the editor). */
+  setTailRoom(seconds: number) {
+    this.tailRoom = seconds
     this.emit()
+  }
+
+  setTimbre(timbre: GuideTimbre) {
+    if (timbre === this.timbre) return
+    this.timbre = timbre
+    if (!this.voice) return
+    this.voice.dispose()
+    this.voice = createGuideVoice(timbre, this.guideGain!)
+  }
+
+  /** A short phrase to hear the guide's timbre (settings). */
+  async previewPhrase() {
+    await Tone.start()
+    this.ensureAudio()
+    if (this.playing) return
+    const phrase: [number, number][] = [[67, 0.35], [72, 0.35], [76, 0.35], [79, 0.8], [76, 0.3], [72, 0.9]]
+    let at = this.audioNow() + 0.05
+    for (const [midi, dur] of phrase) {
+      this.voice!.play(midiToFreq(midi), dur - 0.02, at)
+      at += dur
+    }
+  }
+
+  /** Plays one note now (editor feedback), even while paused. */
+  async preview(midi: number, seconds = 0.3) {
+    await Tone.start()
+    this.ensureAudio()
+    if (this.playing) return
+    this.voice!.play(midiToFreq(midi + this.transpose), seconds, this.audioNow() + 0.01)
   }
 
   setRate(rate: number) {
@@ -82,8 +135,9 @@ export class Player {
     this.applyGuideGain()
   }
 
+  /** Scrollable length: the song plus the editor's tail room. */
   get duration() {
-    return this.endTime
+    return this.endTime + this.tailRoom
   }
 
   get isPlaying() {
@@ -149,12 +203,9 @@ export class Player {
   /* ---------- transport ---------- */
 
   private ensureAudio() {
-    if (this.synth) return
+    if (this.voice) return
     this.guideGain = new Tone.Gain(this.guideMuted || this.guideSuppressed ? 0 : this.guideVolume).toDestination()
-    this.synth = new Tone.Synth({
-      oscillator: { type: 'triangle' },
-      envelope: { attack: 0.01, decay: 0.1, sustain: 0.7, release: 0.08 },
-    }).connect(this.guideGain)
+    this.voice = createGuideVoice(this.timbre, this.guideGain)
     this.click = new Tone.Synth({
       oscillator: { type: 'square' },
       envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 },
@@ -248,9 +299,9 @@ export class Player {
   }
 
   seek(t: number) {
-    const clamped = Math.max(0, Math.min(t, this.endTime))
+    const clamped = Math.max(0, Math.min(t, this.duration))
     if (this.playing) {
-      this.synth?.triggerRelease()
+      this.voice?.release()
       this.startAt(clamped)
     } else {
       this.pausedAt = clamped
@@ -262,7 +313,7 @@ export class Player {
     this.playing = false
     if (this.timer) clearInterval(this.timer)
     this.timer = null
-    this.synth?.triggerRelease()
+    this.voice?.release()
   }
 
   private tick() {
@@ -271,7 +322,7 @@ export class Player {
     const songNow = this.songTimeAtAudio(now)
 
     if (this.loop && songNow >= this.loop.b) {
-      this.synth?.triggerRelease()
+      this.voice?.release()
       this.startAt(this.loop.a)
       return
     }
@@ -292,7 +343,7 @@ export class Player {
       let end = n.time + n.duration
       if (this.loop) end = Math.min(end, this.loop.b)
       const dur = Math.max(0.03, (end - n.time) / this.rate - 0.01)
-      this.synth?.triggerAttackRelease(midiToFreq(n.midi + this.transpose), dur, start)
+      this.voice?.play(midiToFreq(n.midi + this.transpose), dur, start)
     }
     this.scheduledUntil = horizon
   }

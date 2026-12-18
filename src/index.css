@@ -176,12 +176,6 @@ input[type='range'] {
   border-radius: 4px;
   pointer-events: none;
 }
-.settings {
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 18px;
-  margin-top: 6px;
-}
 .field {
   display: flex;
   flex-direction: column;
@@ -469,9 +463,92 @@ input[type='number'] {
 }
 
 .only-short,
-.sheet-head,
-.sheet-backdrop {
+.sheet-backdrop,
+.grabber {
   display: none;
+}
+
+/* ---------- settings panel ---------- */
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.workspace .stage {
+  flex: 1;
+  min-width: 0;
+}
+.settings-panel {
+  display: none;
+  flex-direction: column;
+  width: 300px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  padding: 0 14px 14px;
+}
+.settings-panel.open {
+  display: flex;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 0 6px;
+  background: var(--panel);
+  font-size: 15px;
+}
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.panel-section:last-of-type {
+  border-bottom: 0;
+}
+.panel-section h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.panel-section p {
+  margin: 0;
+}
+.settings-panel .field input[type='range'] {
+  width: 100%;
+}
+.settings-panel .field .group input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+.settings-panel .shortcuts {
+  margin: 12px 0 0;
+  line-height: 1.5;
+}
+.tempo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tempo b {
+  display: inline-block;
+  min-width: 36px;
+  color: var(--ink);
+}
+.tempo input {
+  width: 110px;
 }
 
 /*
@@ -480,10 +557,10 @@ input[type='number'] {
  */
 @media (max-width: 700px), (max-height: 520px) {
   .only-short {
-    display: inline-block;
+    display: flex;
   }
-  .hint {
-    display: none;
+  .only-wide {
+    display: none !important;
   }
   .sheet-backdrop {
     display: block;
@@ -492,42 +569,33 @@ input[type='number'] {
     z-index: 14;
     background: rgba(20, 20, 25, 0.35);
   }
-  .settings {
+  .settings-panel {
+    display: flex;
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 15;
-    margin: 0;
+    width: auto;
     max-height: 75dvh;
-    overflow-y: auto;
+    border-left: 0;
     padding: 0 16px calc(16px + env(safe-area-inset-bottom));
-    background: var(--panel);
     border-radius: 18px 18px 0 0;
     box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
     transform: translateY(105%);
-    transition: transform 0.22s ease;
-    gap: 14px 18px;
+    visibility: hidden;
+    transition: transform 0.22s ease, visibility 0s linear 0.22s;
   }
-  .settings.open {
+  .settings-panel.open {
     transform: none;
+    visibility: visible;
+    transition: transform 0.22s ease;
   }
-  .settings .field {
-    flex: 1 1 150px;
-  }
-  .sheet-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    width: 100%;
+  .panel-head {
     padding: 18px 0 6px;
-    background: var(--panel);
-    font-size: 15px;
   }
   .grabber {
+    display: block;
     position: absolute;
     top: 6px;
     left: 50%;
@@ -591,4 +659,65 @@ button.mic-on {
   font-weight: 800;
   margin: 4px 0;
   color: var(--accent);
+}
+
+/* ---------- chart editor ---------- */
+.editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 6px 12px;
+  background: #eef1fb;
+  border-bottom: 1px solid #cfd6f0;
+  font-size: 14px;
+}
+.editor-bar input,
+.editor-bar select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.editor-bar .title-input {
+  width: 200px;
+}
+.editor-bar .artist-input {
+  width: 140px;
+}
+.editor-bar .bpm-input {
+  width: 72px;
+}
+.editor-bar label.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.editor-bar button:disabled {
+  opacity: 0.4;
+}
+.editor-help {
+  flex-basis: 100%;
+  margin: 0;
+}
+.railway.editing canvas {
+  cursor: inherit;
+}
+@media (max-width: 700px), (max-height: 520px) {
+  .editor-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .editor-bar .title-input {
+    width: 100%;
+    flex: 1 1 140px;
+  }
+  .editor-bar .artist-input {
+    flex: 1 1 100px;
+  }
+  .editor-help {
+    display: none;
+  }
 }

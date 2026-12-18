@@ -15,6 +15,18 @@ vi.mock('tone', () => {
     toDestination() { return this }
     triggerAttackRelease(freq: number, _d: number, at: number) { log.push({ kind: this.kind, freq, at }) }
     triggerRelease() {}
+    dispose() {}
+    detune = { cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }
+  }
+  class Filter {
+    frequency = { cancelScheduledValues() {}, setValueAtTime() {}, exponentialRampToValueAtTime() {}, rampTo() {} }
+    connect() { return this }
+    dispose() {}
+  }
+  class MonoSynth extends Synth {}
+  class Vibrato {
+    connect() { return this }
+    dispose() {}
   }
   class Gain {
     gain = { rampTo() {} }
@@ -22,6 +34,10 @@ vi.mock('tone', () => {
   }
   return {
     Synth,
+    MonoSynth,
+    Filter,
+    Vibrato,
+    now: () => clock.now,
     Gain,
     start: async () => {},
     getContext: () => ({ rawContext: { get currentTime() { return clock.now }, outputLatency: 0, baseLatency: 0 } }),
@@ -81,5 +97,26 @@ describe('Player count-in', () => {
     // After the change, beats are 2 s apart.
     expect(clicks[3] - clicks[2]).toBeCloseTo(2, 2)
     expect(log.filter((e) => e.kind === 'note' && e.at < clicks[3] + 1e-6)).toEqual([])
+  })
+})
+
+describe('Player editing', () => {
+  beforeEach(() => {
+    clock.now = 0
+    log.length = 0
+  })
+
+  it('keeps the playhead when the chart is edited, and scrolls into the tail room', () => {
+    const p = new Player()
+    p.setChart(chart)
+    p.seek(5)
+    p.updateChart({ ...chart, notes: chart.notes.slice(0, 8) })
+    expect(p.visualTime()).toBe(5)
+    p.seek(30)
+    expect(p.visualTime()).toBeCloseTo(7.9)
+    p.setTailRoom(16)
+    expect(p.duration).toBeCloseTo(23.9)
+    p.seek(30)
+    expect(p.visualTime()).toBeCloseTo(23.9)
   })
 })

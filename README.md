@@ -50,12 +50,24 @@ npm run dev:https   # certificado autoassinado: aceite o aviso do navegador uma 
 - "Qualquer oitava" (padrão) ou "Oitava exata", tolerância 15–100¢
 - O guia fica mudo com o microfone ligado (o mic o ouviria); "Guia com mic" liga de novo, para quem usa fones
 
+## Entrega 4
+
+- Editor na própria pista ("Editar"): clique cria a nota na célula da grade, arrastar move, a borda direita muda a duração, botão direito ou Delete apaga, ↑/↓ muda a altura da nota selecionada, roda do mouse rola
+- Grade 1/4, 1/8 e 1/16; título, artista, BPM (as notas ficam nos mesmos tempos) e compasso; desfazer/refazer (Ctrl/⌘+Z, Shift+Ctrl/⌘+Z)
+- A música continua monofônica: uma nota nova substitui o que ela cobre
+- "Nova" começa uma música vazia; "Exportar" baixa um `.json`, que se abre de novo em "Abrir" (MIDI ou JSON)
+- Ajustes num painel lateral (⚙), em seções (Otamatone, Prática, Som, Microfone, Exibição), que empurra a pista em vez de cobri-la e lembra se ficou aberto; na barra de baixo ficam só voltar, tocar, tempo, andamento, 🎤 e ⚙. No celular o painel continua sendo a gaveta de baixo
+- Timbre do guia "Otamatone", ajustado a uma gravação real (harmônicos de 7 notas, erro médio de ~4 dB): fonte áspera passando por um "alto-falante minúsculo" (corte abaixo de ~475 Hz, corpo em ~1 kHz, ressonância em ~3,85 kHz), notas que crescem em ~80 ms, sem vibrato nem deslize; "Simples" é o som antigo; "▶ Ouvir" em Ajustes → Som toca um trecho de teste
+
 ## Estrutura
 
 - `src/core`: formato interno (`Chart`), importação MIDI, alturas/cores, transposição, layouts, perfis e modelo de corda (`stemModel.ts`)
 - `src/audio/player.ts`: relógio (o relógio do áudio é o mestre) e agendamento do guia
 - `src/audio/micPitch.ts`: detecção de altura pelo microfone (pitchy)
 - `src/core/scoring.ts`: avaliação das notas (acerto, erro, pulada, modo esperar)
+- `src/core/editor.ts`: edição de notas (grade, monofonia, BPM, JSON, desfazer)
+- `src/editor/editorInput.ts`: mouse/toque e teclado do editor na pista
+- `src/audio/timbre.ts`: timbres do guia
 - `src/practice`: controlador da prática com microfone, ligado ao store
 - `src/render/railway.ts`: pista em PixiJS, desenhada fora do React
 - `src/state/store.ts`: estado (Zustand) e persistência

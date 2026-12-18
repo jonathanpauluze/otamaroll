@@ -14,6 +14,8 @@ import {
   type SwitchPos,
 } from '../core/profile'
 import { autoFitShift } from '../core/transpose'
+import { History, rescaleBpm, type GridDiv } from '../core/editor'
+import type { GuideTimbre } from '../audio/timbre'
 import type { Chart } from '../core/types'
 
 export const RATE_MIN = 0.25
@@ -45,6 +47,16 @@ interface State {
   waitMode: boolean
   /** Keep the guide audible while the mic listens (headphones recommended). */
   guideWithMic: boolean
+  guideTimbre: GuideTimbre
+  /** Settings panel (side panel on wide screens, bottom sheet on phones). */
+  settingsOpen: boolean
+  /** Chart editor (on the railway). */
+  editing: boolean
+  grid: GridDiv
+  /** Index of the selected note in `chart.notes`. */
+  selected: number | null
+  canUndo: boolean
+  canRedo: boolean
 
   loadChart: (chart: Chart, notice?: string | null) => void
   setTranspose: (semitones: number) => void
@@ -68,11 +80,33 @@ interface State {
   setHideUnused: (on: boolean) => void
   setMicOn: (on: boolean) => void
   setMicSettings: (patch: Partial<Pick<State, 'toleranceCents' | 'octaveStrict' | 'waitMode' | 'guideWithMic'>>) => void
+  setGuideTimbre: (timbre: GuideTimbre) => void
+  setSettingsOpen: (open: boolean) => void
+  setEditing: (on: boolean) => void
+  setGrid: (grid: GridDiv) => void
+  select: (index: number | null) => void
+  /** Shows an edited chart without recording it (live drag). */
+  previewEdit: (chart: Chart, selected?: number | null) => void
+  /** Shows an edited chart and records `before` for undo. */
+  commitEdit: (chart: Chart, before: Chart, selected?: number | null) => void
+  /** Title, artist, BPM (notes keep their beats) or time signature. */
+  editMeta: (patch: Partial<Pick<Chart, 'title' | 'artist' | 'bpm' | 'timeSignature'>>) => void
+  undo: () => void
+  redo: () => void
 }
 
 export function activeProfile(s: Pick<State, 'profiles' | 'activeProfileId'>): Profile {
   return s.profiles.find((p) => p.id === s.activeProfileId) ?? s.profiles[0]
 }
+
+/** Room past the last note the editor can scroll into: 8 bars. */
+const editTail = (c: Chart) => (60 / c.bpm) * c.timeSignature[0] * (4 / c.timeSignature[1]) * 8
+
+const history = new History()
+
+/** Same breakpoint as the compact layout in index.css. */
+export const isCompact = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(max-width: 700px), (max-height: 520px)').matches
 
 function syncLoop(a: number | null, b: number | null) {
   player.setLoop(a !== null && b !== null ? { a, b } : null)
@@ -100,13 +134,22 @@ export const useStore = create<State>()(
       octaveStrict: false,
       waitMode: false,
       guideWithMic: false,
+      guideTimbre: 'otamatone',
+      settingsOpen: false,
+      editing: false,
+      grid: 8,
+      selected: null,
+      canUndo: false,
+      canRedo: false,
 
       loadChart: (chart, notice = null) => {
         player.setChart(chart)
+        if (get().editing) player.setTailRoom(editTail(chart))
         const p = activeProfile(get())
         const transpose = autoFitShift(chart.notes, comfortRange(p), activeRange(p))
         player.setTranspose(transpose)
-        set({ chart, transpose, loopA: null, loopB: null, notice })
+        history.clear()
+        set({ chart, transpose, loopA: null, loopB: null, notice, selected: null, canUndo: false, canRedo: false })
       },
       setTranspose: (transpose) => {
         player.setTranspose(transpose)
@@ -180,6 +223,52 @@ export const useStore = create<State>()(
       setHideUnused: (hideUnused) => set({ hideUnused }),
       setMicOn: (micOn) => set({ micOn }),
       setMicSettings: (patch) => set(patch),
+      setGuideTimbre: (guideTimbre) => {
+        player.setTimbre(guideTimbre)
+        set({ guideTimbre })
+      },
+      setEditing: (editing) => {
+        if (editing) {
+          player.pause()
+          get().setMicOn(false)
+          get().clearLoop()
+        }
+        player.setTailRoom(editing ? editTail(get().chart) : 0)
+        set({ editing, selected: null })
+      },
+      setGrid: (grid) => set({ grid }),
+      setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+      select: (selected) => set({ selected }),
+      previewEdit: (chart, selected) => {
+        player.updateChart(chart)
+        set(selected === undefined ? { chart } : { chart, selected })
+      },
+      commitEdit: (chart, before, selected) => {
+        if (chart !== before) history.push(before)
+        player.updateChart(chart)
+        player.setTailRoom(get().editing ? editTail(chart) : 0)
+        set({ chart, ...(selected === undefined ? {} : { selected }), canUndo: history.canUndo, canRedo: history.canRedo })
+      },
+      editMeta: (patch) => {
+        const before = get().chart
+        let chart: Chart = { ...before, ...patch }
+        if (patch.bpm !== undefined && patch.bpm !== before.bpm) chart = rescaleBpm({ ...chart, bpm: before.bpm }, patch.bpm)
+        get().commitEdit(chart, before)
+      },
+      undo: () => {
+        const prev = history.undo(get().chart)
+        if (!prev) return
+        player.updateChart(prev)
+        player.setTailRoom(get().editing ? editTail(prev) : 0)
+        set({ chart: prev, selected: null, canUndo: history.canUndo, canRedo: history.canRedo })
+      },
+      redo: () => {
+        const next = history.redo(get().chart)
+        if (!next) return
+        player.updateChart(next)
+        player.setTailRoom(get().editing ? editTail(next) : 0)
+        set({ chart: next, selected: null, canUndo: history.canUndo, canRedo: history.canRedo })
+      },
     }),
     {
       name: 'otamaroll',
@@ -203,14 +292,20 @@ export const useStore = create<State>()(
         octaveStrict: s.octaveStrict,
         waitMode: s.waitMode,
         guideWithMic: s.guideWithMic,
+        guideTimbre: s.guideTimbre,
+        settingsOpen: s.settingsOpen,
+        grid: s.grid,
       }),
       onRehydrateStorage: () => (s) => {
         if (!s) return
+        // On phones the panel is a sheet over the railway: never start with it open.
+        if (isCompact()) s.settingsOpen = false
         player.setChart(s.chart)
         player.setTranspose(s.transpose)
         player.setRate(s.rate)
         player.setCountIn(s.countIn)
         player.setGuide(s.guideVolume, s.guideMuted)
+        player.setTimbre(s.guideTimbre)
       },
     },
   ),
@@ -224,4 +319,5 @@ export const useStore = create<State>()(
   player.setRate(s.rate)
   player.setCountIn(s.countIn)
   player.setGuide(s.guideVolume, s.guideMuted)
+  player.setTimbre(s.guideTimbre)
 }
