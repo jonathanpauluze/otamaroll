@@ -1,3 +1,4 @@
+import { Mic, Pause, Play, SkipBack, SlidersHorizontal } from 'lucide-react'
 import { player } from '../audio/player'
 import { t } from '../i18n'
 import { RATE_MAX, RATE_MIN, useStore } from '../state/store'
@@ -15,10 +16,10 @@ export function Controls() {
     <div className="controls">
       <div className="row transport">
         <button className="icon" title={t.restart} aria-label={t.restart} onClick={() => player.seek(s.loopA ?? 0)}>
-          ⏮
+          <SkipBack size={20} />
         </button>
         <button className="icon primary" title={playing ? t.pause : t.play} aria-label={playing ? t.pause : t.play} onClick={() => void player.toggle()}>
-          {playing ? '⏸' : '▶'}
+          {playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}
         </button>
         <span className="time">{formatTime(time)}</span>
         <div className="seek">
@@ -50,10 +51,10 @@ export function Controls() {
           disabled={s.editing}
           onClick={() => s.setMicOn(!s.micOn)}
         >
-          🎤
+          <Mic size={20} />
         </button>
         <button className={`icon ${s.settingsOpen ? 'on' : ''}`} title={t.settings} aria-label={t.settings} aria-expanded={s.settingsOpen} onClick={() => s.setSettingsOpen(!s.settingsOpen)}>
-          ⚙
+          <SlidersHorizontal size={20} />
         </button>
       </div>
     </div>

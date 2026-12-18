@@ -21,6 +21,7 @@ export interface RailwayOptions {
   editing: boolean
   grid: GridDiv
   selected: number | null
+  dark: boolean
 }
 
 /** What is under the pointer in the editor. */
@@ -48,9 +49,13 @@ interface NoteSprite {
   width: number
 }
 
-const BG = 0xf6f5f1
-const LINE = 0x6b6b6b
-const BAR = 0x3a3a3a
+/** Railway colors per theme (note colors stay the same in both). */
+const PALETTES = {
+  light: { bg: 0xf4f3ef, line: 0x6b6b6b, bar: 0x2f2f33, frame: 0xffffff, frameLine: 0xcfcdc6, stem: 0x26262b, ink: 0x1f1f23, ring: 0xffffff, loop: 0x5a78e6 },
+  dark: { bg: 0x17171a, line: 0x9a9aa2, bar: 0xd6d6dc, frame: 0x26262b, frameLine: 0x3c3c43, stem: 0x0c0c0e, ink: 0xececee, ring: 0xffffff, loop: 0x7896ff },
+}
+type Palette = (typeof PALETTES)['light']
+
 const OUT_OF_RANGE = 0xd12f2f
 const HIT = 0x2e9d4f
 const STEM_W = 46
@@ -70,6 +75,7 @@ const REBUILD_KEYS: (keyof RailwayOptions)[] = [
   'stemRange',
   'anchors',
   'editing',
+  'dark',
 ]
 
 /**
@@ -94,6 +100,7 @@ export class Railway {
   private layout: PitchLayout | null = null
   private opts: RailwayOptions | null = null
   private hitX = 0
+  private pal: Palette = PALETTES.light
 
   private getTime: () => number
   private getSilentBefore: () => number | null
@@ -116,7 +123,7 @@ export class Railway {
   async mount(el: HTMLElement) {
     await this.app.init({
       resizeTo: el,
-      background: BG,
+      background: PALETTES.light.bg,
       antialias: true,
       autoDensity: true,
       resolution: Math.min(window.devicePixelRatio || 1, 2),
@@ -158,6 +165,8 @@ export class Railway {
   private rebuild() {
     if (!this.ready || !this.opts) return
     const { chart, transpose, hideUnused, stemRange, anchors } = this.opts
+    this.pal = this.opts.dark ? PALETTES.dark : PALETTES.light
+    this.app.renderer.background.color = this.pal.bg
     const w = this.app.screen.width
     const h = this.app.screen.height
     const used = this.opts.editing ? 'all' : hideUnused ? new Set(chart.notes.map((n) => n.midi + transpose)) : null
@@ -179,7 +188,7 @@ export class Railway {
     const g = this.staff.clear()
     for (const line of L.lines) {
       const y = L.yFor(line.midi)
-      g.moveTo(this.hitX, y).lineTo(w, y).stroke({ width: line.sharp ? 1 : 1.5, color: LINE, alpha: line.sharp ? 0.3 : 0.55 })
+      g.moveTo(this.hitX, y).lineTo(w, y).stroke({ width: line.sharp ? 1 : 1.5, color: this.pal.line, alpha: line.sharp ? 0.3 : 0.55 })
     }
   }
 
@@ -193,10 +202,10 @@ export class Railway {
 
     const body = new Graphics()
       .roundRect(stemX - 4, top - 8, STEM_W + 8, bottom - top + 16, 12)
-      .fill({ color: 0xffffff })
-      .stroke({ width: 1, color: 0xcfcfcf })
+      .fill({ color: this.pal.frame })
+      .stroke({ width: 1, color: this.pal.frameLine })
       .roundRect(stemX + 4, top, STEM_W - 8, bottom - top, (STEM_W - 8) / 2)
-      .fill({ color: 0x2f2f33 })
+      .fill({ color: this.pal.stem })
     this.stemLayer.addChild(body)
 
     const r = Math.max(6, Math.min(13, L.minGap * 0.45))
@@ -252,7 +261,7 @@ export class Railway {
       ring.visible = false
       const sel = new Graphics()
         .roundRect(-3, -pillH / 2 - 3, width + 6, pillH + 6, pillH / 2 + 3)
-        .stroke({ width: 3, color: 0x1f1f24 })
+        .stroke({ width: 3, color: this.pal.ink })
       sel.visible = false
       if (width < fontSize * 0.9) label.visible = false
       view.addChild(pill, label, ring, sel)
@@ -313,7 +322,7 @@ export class Railway {
       const x = xAt(b * spb)
       if (x < this.hitX) continue
       const isBar = Math.abs(b % beatsPerBar) < 1e-6
-      g.moveTo(x, top).lineTo(x, bottom).stroke({ width: isBar ? 2 : 1, color: BAR, alpha: isBar ? 0.85 : editing ? 0.3 : 0.12 })
+      g.moveTo(x, top).lineTo(x, bottom).stroke({ width: isBar ? 2 : 1, color: this.pal.bar, alpha: isBar ? 0.85 : editing ? 0.3 : 0.12 })
     }
     // Editor grid: subdivisions between the beats.
     const step = gridStep(chart.bpm, grid)
@@ -325,7 +334,7 @@ export class Railway {
         if (Math.abs(time / spb - Math.round(time / spb)) < 1e-6) continue
         const x = xAt(time)
         if (x < this.hitX) continue
-        g.moveTo(x, top).lineTo(x, bottom).stroke({ width: 1, color: BAR, alpha: 0.08 })
+        g.moveTo(x, top).lineTo(x, bottom).stroke({ width: 1, color: this.pal.bar, alpha: 0.08 })
       }
     }
 
@@ -334,7 +343,7 @@ export class Railway {
     if (loop.a !== null) {
       const xa = Math.max(this.hitX, xAt(loop.a))
       const xb = loop.b !== null ? Math.min(w, xAt(loop.b)) : w
-      if (xb > xa) shade.rect(xa, top, xb - xa, bottom - top).fill({ color: 0x7a9cff, alpha: 0.12 })
+      if (xb > xa) shade.rect(xa, top, xb - xa, bottom - top).fill({ color: this.pal.loop, alpha: 0.12 })
     }
 
     // Hit indicator on the stem (like the half circle in the videos).
@@ -344,7 +353,7 @@ export class Railway {
       const r = Math.max(7, Math.min(15, L.pillH * 0.4))
       ind.circle(LABEL_COL + STEM_W / 2, y, r).fill({ color: noteColor(active.midi) }).stroke({ width: 2, color: 0xffffff })
     }
-    ind.moveTo(this.hitX, top).lineTo(this.hitX, bottom).stroke({ width: 3, color: 0x2f2f33, alpha: 0.9 })
+    ind.moveTo(this.hitX, top).lineTo(this.hitX, bottom).stroke({ width: 3, color: this.pal.bar, alpha: 0.9 })
 
     // What the mic hears: a ring on the stem (folded next to the target if octave-agnostic).
     if (practice && practice.detected !== null) {
@@ -366,9 +375,9 @@ export class Railway {
       if (rawY < lo || rawY > hi) {
         const dir = rawY < lo ? -1 : 1
         const tip = y + dir * (r + 9)
-        ind.poly([cx - 6, tip - dir * 7, cx + 6, tip - dir * 7, cx, tip]).fill({ color: 0xffffff }).stroke({ width: 1.5, color: 0x2f2f33 })
+        ind.poly([cx - 6, tip - dir * 7, cx + 6, tip - dir * 7, cx, tip]).fill({ color: 0xffffff }).stroke({ width: 1.5, color: this.pal.stem })
       } else {
-        ind.moveTo(this.hitX, y).lineTo(this.hitX + 26, y).stroke({ width: 3, color: onTarget ? HIT : 0x2f2f33 })
+        ind.moveTo(this.hitX, y).lineTo(this.hitX + 26, y).stroke({ width: 3, color: onTarget ? HIT : this.pal.bar })
       }
     }
   }

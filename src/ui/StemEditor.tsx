@@ -63,7 +63,7 @@ export function StemEditor({ range, anchors, naming, liveNote, onChange }: Props
       onPointerUp={() => setDragging(null)}
       onPointerCancel={() => setDragging(null)}
     >
-      <rect x={STEM_X - 6} y={4} width={STEM_W + 12} height={H - 8} rx={14} fill="#fff" stroke="#cfcfcf" />
+      <rect x={STEM_X - 6} y={4} width={STEM_W + 12} height={H - 8} rx={14} fill="var(--panel)" stroke="var(--line-strong)" />
       <rect x={STEM_X} y={10} width={STEM_W} height={H - 20} rx={STEM_W / 2} fill="#2f2f33" />
       {offsets.map((k) => {
         const midi = range.low + k
@@ -86,11 +86,11 @@ export function StemEditor({ range, anchors, naming, liveNote, onChange }: Props
             <rect x={0} y={y - 9} width={W} height={18} fill="transparent" />
             <line x1={STEM_X + 6} x2={STEM_X + STEM_W - 6} y1={y} y2={y} stroke={color} strokeWidth={sharp ? 1.5 : 2.5} strokeDasharray={isAnchor ? undefined : '4 3'} />
             <line x1={STEM_X + STEM_W + 8} x2={W - 4} y1={y} y2={y} stroke={color} strokeOpacity={isAnchor ? 0.9 : 0.25} strokeWidth={isAnchor ? 2 : 1} />
-            <circle cx={22} cy={y} r={isAnchor ? 11 : 9} fill={color} stroke={isAnchor ? '#232327' : 'none'} strokeWidth={2} />
+            <circle cx={22} cy={y} r={isAnchor ? 11 : 9} fill={color} stroke={isAnchor ? 'var(--ink)' : 'none'} strokeWidth={2} />
             <text x={22} y={y} dy="0.35em" textAnchor="middle" fontSize={sharp ? 8 : 10} fontWeight={700} fill="#fff">
               {noteName(midi, naming)}
             </text>
-            <text x={42} y={y} dy="0.35em" fontSize={9} fill="#73737a">
+            <text x={42} y={y} dy="0.35em" fontSize={9} fill="var(--muted)">
               {Math.floor(midi / 12) - 1}
             </text>
             {isAnchor && <circle cx={STEM_X + STEM_W / 2} cy={y} r={6} fill="#fff" stroke={color} strokeWidth={3} />}

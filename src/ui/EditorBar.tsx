@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Download, FilePlus2, Redo2, Trash2, Undo2 } from 'lucide-react'
 import { blankChart, chartToJson, deleteNote, GRID_DIVS } from '../core/editor'
 import { t } from '../i18n'
 import { useStore } from '../state/store'
@@ -54,18 +55,18 @@ export function EditorBar() {
         {GRID_DIVS.map((d) => (
           <button key={d} className={s.grid === d ? 'on' : ''} onClick={() => s.setGrid(d)}>1/{d}</button>
         ))}
-        <button onClick={s.undo} disabled={!s.canUndo} title={t.undo} aria-label={t.undo}>↶</button>
-        <button onClick={s.redo} disabled={!s.canRedo} title={t.redo} aria-label={t.redo}>↷</button>
+        <button onClick={s.undo} disabled={!s.canUndo} title={t.undo} aria-label={t.undo}><Undo2 size={18} /></button>
+        <button onClick={s.redo} disabled={!s.canRedo} title={t.redo} aria-label={t.redo}><Redo2 size={18} /></button>
         <button
           disabled={s.selected === null}
           title={t.deleteNote}
           aria-label={t.deleteNote}
           onClick={() => s.selected !== null && s.commitEdit({ ...chart, notes: deleteNote(chart.notes, s.selected) }, chart, null)}
         >
-          🗑
+          <Trash2 size={18} />
         </button>
-        <button onClick={() => confirm(t.newSongConfirm) && s.loadChart(blankChart(t.untitled, chart.bpm))}>{t.newSong}</button>
-        <button onClick={exportJson} title={t.exportHint}>{t.exportJson}</button>
+        <button onClick={() => confirm(t.newSongConfirm) && s.loadChart(blankChart(t.untitled, chart.bpm))}><FilePlus2 size={18} /> {t.newSong}</button>
+        <button onClick={exportJson} title={t.exportHint}><Download size={18} /> {t.exportJson}</button>
       </div>
       <p className="muted small editor-help">{touch ? t.editorHelpTouch : t.editorHelp}</p>
     </div>

@@ -1,3 +1,4 @@
+import { Mic } from 'lucide-react'
 import { player } from '../audio/player'
 import { noteNameWithOctave } from '../core/pitch'
 import { t } from '../i18n'
@@ -19,7 +20,7 @@ export function PracticeHud() {
   return (
     <div className="hud" aria-live="polite">
       <span className="hud-heard">
-        🎤 {note !== null ? <b>{noteNameWithOctave(note)}</b> : <span className="muted">{t.listening}</span>}
+        <Mic size={15} /> {note !== null ? <b>{noteNameWithOctave(note)}</b> : <span className="muted">{t.listening}</span>}
         {note !== null && <small>{cents > 0 ? `+${cents}` : cents}¢</small>}
       </span>
       {waitingNote !== null && (

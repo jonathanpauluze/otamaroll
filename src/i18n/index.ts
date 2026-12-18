@@ -1,11 +1,20 @@
 const ptBR = {
+  theme: 'Tema',
+  themeSystem: 'Sistema',
+  themeLight: 'Claro',
+  themeDark: 'Escuro',
+  language: 'Idioma',
+  songs: 'Músicas',
+  songsTitle: 'Escolha uma música',
+  songsHint: 'Melodias simples em domínio público para começar. Para outras, use Abrir (MIDI) ou o editor.',
+  playing: 'tocando agora',
   testSound: 'Ouvir',
   testSoundHint: 'Toca um trecho curto com o timbre escolhido',
   profile: 'Perfil',
   songRange: 'Faixa da música',
   practice: 'Prática',
   sound: 'Som',
-  display: 'Exibição',
+  display: 'Aparência',
   timbre: 'Timbre do guia',
   timbreOtamatone: 'Otamatone',
   timbreSimple: 'Simples',
@@ -31,8 +40,6 @@ const ptBR = {
   exportHint: 'Baixar a música como .json (abra depois em Abrir)',
   editorHelp: 'Clique para criar uma nota (arraste para alongar) · arraste para mover · borda direita muda a duração · botão direito ou Delete apaga · roda do mouse rola',
   editorHelpTouch: 'Toque para criar (arraste para alongar) · arraste para mover · borda direita muda a duração · use a barra para rolar',
-  openMidi: 'Abrir MIDI',
-  demo: 'Demo',
   play: 'Tocar',
   pause: 'Pausar',
   restart: 'Voltar ao início',
@@ -135,13 +142,22 @@ const ptBR = {
 type Dict = typeof ptBR
 
 const en: Dict = {
+  theme: 'Theme',
+  themeSystem: 'System',
+  themeLight: 'Light',
+  themeDark: 'Dark',
+  language: 'Language',
+  songs: 'Songs',
+  songsTitle: 'Pick a song',
+  songsHint: 'Simple public-domain melodies to start with. For others, use Open (MIDI) or the editor.',
+  playing: 'now playing',
   testSound: 'Listen',
   testSoundHint: 'Plays a short phrase with the chosen sound',
   profile: 'Profile',
   songRange: 'Song range',
   practice: 'Practice',
   sound: 'Sound',
-  display: 'Display',
+  display: 'Appearance',
   timbre: 'Guide sound',
   timbreOtamatone: 'Otamatone',
   timbreSimple: 'Simple',
@@ -167,8 +183,6 @@ const en: Dict = {
   exportHint: 'Download the song as .json (open it later with Open)',
   editorHelp: 'Click to add a note (drag to lengthen) · drag to move · right edge changes length · right-click or Delete removes · mouse wheel scrolls',
   editorHelpTouch: 'Tap to add (drag to lengthen) · drag to move · right edge changes length · use the bar to scroll',
-  openMidi: 'Open MIDI',
-  demo: 'Demo',
   play: 'Play',
   pause: 'Pause',
   restart: 'Back to start',
@@ -267,8 +281,29 @@ const en: Dict = {
   shortcuts: 'Space: play/pause · ←/→: back/forward · A/B: loop · Esc: clear loop',
 }
 
-const dicts: Record<string, Dict> = { 'pt-BR': ptBR, en }
+export type Lang = 'pt-BR' | 'en'
+export const LANGS: { id: Lang; label: string }[] = [
+  { id: 'pt-BR', label: 'Português' },
+  { id: 'en', label: 'English' },
+]
+const dicts: Record<Lang, Dict> = { 'pt-BR': ptBR, en }
 
-const lang = navigator.language?.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en'
+/** Browser language, used until the user picks one. */
+export function detectLang(): Lang {
+  return typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en'
+}
 
-export const t: Dict = dicts[lang] ?? ptBR
+let current: Dict = dicts[detectLang()]
+let currentLang: Lang = detectLang()
+
+/** Switches the dictionary `t` reads from. The UI re-renders from the root (see main.tsx). */
+export function setLang(lang: Lang) {
+  currentLang = lang
+  current = dicts[lang] ?? ptBR
+  if (typeof document !== 'undefined') document.documentElement.lang = lang
+}
+
+export const getLang = () => currentLang
+
+/** Current strings. A proxy, so modules can keep importing `t` and see the active language. */
+export const t: Dict = new Proxy({} as Dict, { get: (_, key) => current[key as keyof Dict] })

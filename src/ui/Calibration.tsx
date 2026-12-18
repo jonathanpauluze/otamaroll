@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Mic, MicOff, X } from 'lucide-react'
 import { noteNameWithOctave } from '../core/pitch'
 import { activeRange, factoryCalibration, isFactoryId, type Profile, type SwitchPos } from '../core/profile'
 import { stemPosition } from '../core/stemModel'
@@ -71,8 +72,8 @@ export function Calibration({ onClose }: { onClose: () => void }) {
             </button>
           )}
         </div>
-        <button className="ghost close" onClick={onClose} aria-label={t.close}>
-          ✕
+        <button className="ghost close icon-only" onClick={onClose} aria-label={t.close}>
+          <X size={20} />
         </button>
       </header>
 
@@ -147,7 +148,7 @@ export function Calibration({ onClose }: { onClose: () => void }) {
                     <b>{noteNameWithOctave(range.low + a.offset)}</b>
                     <span className="muted">{Math.round(a.pos * 100)}%</span>
                     <button className="ghost" aria-label={t.removeAnchor} onClick={() => setDraft({ ...draft, anchors: draft.anchors.filter((x) => x !== a) })}>
-                      ✕
+                      <X size={16} />
                     </button>
                   </li>
                 ))}
@@ -206,7 +207,7 @@ function Tuner({ mic }: { mic: MicState }) {
   return (
     <div className="tuner">
       <button className={mic.on ? 'on' : ''} onClick={mic.toggle}>
-        🎤 {mic.on ? t.micOff : t.micOn}
+        {mic.on ? <MicOff size={18} /> : <Mic size={18} />} {mic.on ? t.micOff : t.micOn}
       </button>
       {mic.on && (
         <div className="tuner-read">

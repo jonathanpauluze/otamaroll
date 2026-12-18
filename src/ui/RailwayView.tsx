@@ -4,6 +4,7 @@ import { practice } from '../practice/practice'
 import { activeRange } from '../core/profile'
 import { Railway } from '../render/railway'
 import { attachEditor } from '../editor/editorInput'
+import { useDark } from './theme'
 import { activeProfile, useStore } from '../state/store'
 
 export function RailwayView() {
@@ -22,6 +23,7 @@ export function RailwayView() {
   const editing = useStore((s) => s.editing)
   const grid = useStore((s) => s.grid)
   const selected = useStore((s) => s.selected)
+  const dark = useDark()
 
   useEffect(() => {
     const railway = new Railway(
@@ -58,8 +60,9 @@ export function RailwayView() {
       editing,
       grid,
       selected,
+      dark,
     })
-  }, [chart, transpose, naming, zoom, loopA, loopB, hideUnused, stemRange, anchors, editing, grid, selected])
+  }, [chart, transpose, naming, zoom, loopA, loopB, hideUnused, stemRange, anchors, editing, grid, selected, dark])
 
   return <div className={editing ? 'railway editing' : 'railway'} ref={hostRef} />
 }

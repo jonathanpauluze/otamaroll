@@ -59,6 +59,13 @@ npm run dev:https   # certificado autoassinado: aceite o aviso do navegador uma 
 - Ajustes num painel lateral (⚙), em seções (Otamatone, Prática, Som, Microfone, Exibição), que empurra a pista em vez de cobri-la e lembra se ficou aberto; na barra de baixo ficam só voltar, tocar, tempo, andamento, 🎤 e ⚙. No celular o painel continua sendo a gaveta de baixo
 - Timbre do guia "Otamatone", ajustado a uma gravação real (harmônicos de 7 notas, erro médio de ~4 dB): fonte áspera passando por um "alto-falante minúsculo" (corte abaixo de ~475 Hz, corpo em ~1 kHz, ressonância em ~3,85 kHz), notas que crescem em ~80 ms, sem vibrato nem deslize; "Simples" é o som antigo; "▶ Ouvir" em Ajustes → Som toca um trecho de teste
 
+## Polimento
+
+- Ícones do pacote [Lucide](https://lucide.dev) (lucide-react) no lugar dos emojis e símbolos
+- Tema claro, escuro ou do sistema (Ajustes → Aparência), inclusive na pista; cores tiradas do próprio instrumento (braço preto, cabeça branca)
+- Idioma português ou inglês (Ajustes → Aparência); começa pelo idioma do navegador
+- "Músicas" substitui o botão Demo: lista de melodias simples em domínio público (Ode à Alegria, Brilha brilha estrelinha, Mary Had a Little Lamb, Frère Jacques, Parabéns pra você, London Bridge, Old MacDonald, Jingle Bells, Noite Feliz), escritas em `src/core/songs.ts`
+
 ## Estrutura
 
 - `src/core`: formato interno (`Chart`), importação MIDI, alturas/cores, transposição, layouts, perfis e modelo de corda (`stemModel.ts`)

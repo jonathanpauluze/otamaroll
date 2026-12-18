@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { Check, FolderOpen, ListMusic, Pencil, X } from 'lucide-react'
+import { SongList } from './ui/SongList'
 import { player } from './audio/player'
-import { demoChart } from './core/demo'
 import { parseMidi, trackToChart, type ParsedMidi } from './core/midiImport'
 import { parseChartJson } from './core/editor'
 import { editorKey } from './editor/editorInput'
@@ -19,6 +20,8 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [parsed, setParsed] = useState<ParsedMidi | null>(null)
   const [calibrating, setCalibrating] = useState(false)
+  const [songsOpen, setSongsOpen] = useState(false)
+  const artist = useStore((s) => s.chart.artist)
   const title = useStore((s) => s.chart.title)
   const notice = useStore((s) => s.notice)
   const loadChart = useStore((s) => s.loadChart)
@@ -60,13 +63,20 @@ export default function App() {
         <span className="logo">
           Otama<b>roll</b>
         </span>
-        <span className="song-title" title={title}>{title}</span>
+        <span className="song-title" title={title}>
+          {title}
+          {artist && <span className="muted"> · {artist}</span>}
+        </span>
         <div className="group">
-          <button onClick={() => loadChart(demoChart())}>{t.demo}</button>
-          <button className={editing ? 'on' : ''} onClick={() => setEditing(!editing)} title={t.editHint}>
-            {editing ? t.done : t.edit}
+          <button className="tb" onClick={() => setSongsOpen(true)} aria-label={t.songs}>
+            <ListMusic size={18} /> <span className="tb-label">{t.songs}</span>
           </button>
-          <button className="primary" onClick={() => fileRef.current?.click()} title={t.openHint}>{t.open}</button>
+          <button className={editing ? 'tb on' : 'tb'} onClick={() => setEditing(!editing)} title={t.editHint} aria-label={editing ? t.done : t.edit}>
+            {editing ? <Check size={18} /> : <Pencil size={18} />} <span className="tb-label">{editing ? t.done : t.edit}</span>
+          </button>
+          <button className="tb primary" onClick={() => fileRef.current?.click()} title={t.openHint} aria-label={t.open}>
+            <FolderOpen size={18} /> <span className="tb-label">{t.open}</span>
+          </button>
         </div>
         <input
           ref={fileRef}
@@ -84,7 +94,7 @@ export default function App() {
       {notice && (
         <div className="notice" role="status">
           <span>{notice}</span>
-          <button className="ghost" onClick={dismissNotice} aria-label={t.close}>✕</button>
+          <button className="ghost icon-only" onClick={dismissNotice} aria-label={t.close}><X size={18} /></button>
         </div>
       )}
 
@@ -112,6 +122,7 @@ export default function App() {
 
       <PracticeResult />
       {calibrating && <Calibration onClose={() => setCalibrating(false)} />}
+      {songsOpen && <SongList onClose={() => setSongsOpen(false)} />}
       {parsed && <TrackPicker parsed={parsed} onPick={(i) => pick(parsed, i)} onCancel={() => setParsed(null)} />}
     </div>
   )

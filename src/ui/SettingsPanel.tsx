@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { Monitor, Moon, Play, Sun, Volume2, VolumeX, X } from 'lucide-react'
+import { LANGS, type Lang } from '../i18n'
 import { player } from '../audio/player'
 import { noteNameWithOctave } from '../core/pitch'
 import { isCalibrated, type SwitchPos } from '../core/profile'
@@ -31,8 +33,8 @@ export function SettingsPanel({ onCalibrate }: { onCalibrate: () => void }) {
         <div className="panel-head">
           <span className="grabber" />
           <b>{t.settings}</b>
-          <button className="ghost" onClick={close} aria-label={t.close}>
-            ✕
+          <button className="ghost icon-only" onClick={close} aria-label={t.close}>
+            <X size={20} />
           </button>
         </div>
 
@@ -89,7 +91,7 @@ export function SettingsPanel({ onCalibrate }: { onCalibrate: () => void }) {
             <div className="group" title={t.loopHint}>
               <button className={s.loopA !== null ? 'on' : ''} onClick={() => s.setLoopA(Math.max(0, player.visualTime()))}>{t.loopA}</button>
               <button className={s.loopB !== null ? 'on' : ''} onClick={() => s.setLoopB(Math.max(0, player.visualTime()))}>{t.loopB}</button>
-              <button onClick={s.clearLoop} title={t.loopClear} aria-label={t.loopClear}>✕</button>
+              <button onClick={s.clearLoop} title={t.loopClear} aria-label={t.loopClear}><X size={16} /></button>
             </div>
           </div>
           <div className="field">
@@ -121,7 +123,7 @@ export function SettingsPanel({ onCalibrate }: { onCalibrate: () => void }) {
             <span>{t.guide}</span>
             <div className="group">
               <button className={s.guideMuted ? '' : 'on'} onClick={() => s.setGuide(s.guideVolume, !s.guideMuted)} title={s.guideMuted ? t.unmute : t.mute}>
-                {s.guideMuted ? '🔇' : '🔊'}
+                {s.guideMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
               </button>
               <input type="range" min={0} max={1} step={0.05} value={s.guideVolume} onChange={(e) => s.setGuide(Number(e.target.value), false)} aria-label={t.guide} />
             </div>
@@ -131,7 +133,7 @@ export function SettingsPanel({ onCalibrate }: { onCalibrate: () => void }) {
             <div className="group">
               <button className={s.guideTimbre === 'otamatone' ? 'on' : ''} onClick={() => s.setGuideTimbre('otamatone')}>{t.timbreOtamatone}</button>
               <button className={s.guideTimbre === 'simple' ? 'on' : ''} onClick={() => s.setGuideTimbre('simple')}>{t.timbreSimple}</button>
-              <button onClick={() => void player.previewPhrase()} title={t.testSoundHint}>▶ {t.testSound}</button>
+              <button onClick={() => void player.previewPhrase()} title={t.testSoundHint}><Play size={15} /> {t.testSound}</button>
             </div>
           </div>
         </Section>
@@ -173,6 +175,22 @@ export function SettingsPanel({ onCalibrate }: { onCalibrate: () => void }) {
               <button className={s.naming === 'solfege' ? 'on' : ''} onClick={() => s.setNaming('solfege')}>{t.solfege}</button>
             </div>
           </div>
+          <div className="field">
+            <span>{t.theme}</span>
+            <div className="group">
+              <button className={s.theme === 'system' ? 'on' : ''} onClick={() => s.setTheme('system')}><Monitor size={16} /> {t.themeSystem}</button>
+              <button className={s.theme === 'light' ? 'on' : ''} onClick={() => s.setTheme('light')}><Sun size={16} /> {t.themeLight}</button>
+              <button className={s.theme === 'dark' ? 'on' : ''} onClick={() => s.setTheme('dark')}><Moon size={16} /> {t.themeDark}</button>
+            </div>
+          </div>
+          <label className="field">
+            <span>{t.language}</span>
+            <select value={s.lang} onChange={(e) => s.setLang(e.target.value as Lang)}>
+              {LANGS.map((l) => (
+                <option key={l.id} value={l.id}>{l.label}</option>
+              ))}
+            </select>
+          </label>
         </Section>
 
         <p className="muted small shortcuts only-wide">{t.shortcuts}</p>
