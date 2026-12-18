@@ -1,4 +1,13 @@
 const ptBR = {
+  cancelEdit: 'Cancelar',
+  cancelEditHint: 'Sair do editor descartando as alterações',
+  discardConfirm: 'Descartar as alterações feitas nesta edição?',
+  doneHint: 'Sair do editor mantendo as alterações',
+  micTip: 'Ouvir pelo microfone: mostra a nota que você toca e conta os acertos',
+  micStopTip: 'Parar de ouvir o microfone',
+  micEditingTip: 'Microfone indisponível durante a edição',
+  settingsTip: 'Ajustes: Otamatone, prática, som, microfone e aparência',
+  songsTip: 'Escolher uma música da lista',
   theme: 'Tema',
   themeSystem: 'Sistema',
   themeLight: 'Claro',
@@ -142,6 +151,15 @@ const ptBR = {
 type Dict = typeof ptBR
 
 const en: Dict = {
+  cancelEdit: 'Cancel',
+  cancelEditHint: 'Leave the editor discarding the changes',
+  discardConfirm: 'Discard the changes made in this edit?',
+  doneHint: 'Leave the editor keeping the changes',
+  micTip: 'Listen through the microphone: shows the note you play and counts hits',
+  micStopTip: 'Stop listening to the microphone',
+  micEditingTip: 'Microphone unavailable while editing',
+  settingsTip: 'Settings: Otamatone, practice, sound, microphone and appearance',
+  songsTip: 'Pick a song from the list',
   theme: 'Theme',
   themeSystem: 'System',
   themeLight: 'Light',

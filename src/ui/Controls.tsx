@@ -15,10 +15,10 @@ export function Controls() {
   return (
     <div className="controls">
       <div className="row transport">
-        <button className="icon" title={t.restart} aria-label={t.restart} onClick={() => player.seek(s.loopA ?? 0)}>
+        <button className="icon" aria-label={t.restart} data-tip={t.restart} onClick={() => player.seek(s.loopA ?? 0)}>
           <SkipBack size={20} />
         </button>
-        <button className="icon primary" title={playing ? t.pause : t.play} aria-label={playing ? t.pause : t.play} onClick={() => void player.toggle()}>
+        <button className="icon primary" aria-label={playing ? t.pause : t.play} data-tip={playing ? t.pause : t.play} onClick={() => void player.toggle()}>
           {playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}
         </button>
         <span className="time">{formatTime(time)}</span>
@@ -45,15 +45,17 @@ export function Controls() {
         </label>
         <button
           className={`icon ${s.micOn ? 'on mic-on' : ''}`}
-          title={s.micOn ? t.micStop : t.micListen}
+          data-tip={s.editing ? t.micEditingTip : s.micOn ? t.micStopTip : t.micTip}
+          data-tip-align="end"
           aria-label={s.micOn ? t.micStop : t.micListen}
           aria-pressed={s.micOn}
-          disabled={s.editing}
-          onClick={() => s.setMicOn(!s.micOn)}
+          // aria-disabled (not disabled) so the tooltip still explains why.
+          aria-disabled={s.editing}
+          onClick={() => !s.editing && s.setMicOn(!s.micOn)}
         >
           <Mic size={20} />
         </button>
-        <button className={`icon ${s.settingsOpen ? 'on' : ''}`} title={t.settings} aria-label={t.settings} aria-expanded={s.settingsOpen} onClick={() => s.setSettingsOpen(!s.settingsOpen)}>
+        <button className={`icon ${s.settingsOpen ? 'on' : ''}`} aria-label={t.settings} data-tip={t.settingsTip} data-tip-align="end" aria-expanded={s.settingsOpen} onClick={() => s.setSettingsOpen(!s.settingsOpen)}>
           <SlidersHorizontal size={20} />
         </button>
       </div>

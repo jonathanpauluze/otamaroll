@@ -59,5 +59,16 @@ function simpleVoice(out: Tone.ToneAudioNode): GuideVoice {
 }
 
 export function createGuideVoice(timbre: GuideTimbre, out: Tone.ToneAudioNode): GuideVoice {
-  return timbre === 'otamatone' ? otamatoneVoice(out) : simpleVoice(out)
+  const voice = timbre === 'otamatone' ? otamatoneVoice(out) : simpleVoice(out)
+  // Tone needs each note to start strictly after the previous one; two quick
+  // editor clicks (or a preview right after a scheduled note) can share a time.
+  let last = -Infinity
+  return {
+    ...voice,
+    play: (freq, seconds, at) => {
+      const t = Math.max(at, last + 0.002)
+      last = t
+      voice.play(freq, seconds, t)
+    },
+  }
 }

@@ -2,7 +2,18 @@ import { player } from '../audio/player'
 import { addNote, deleteNote, gridStep, replaceNote, snapFloor, snapRound } from '../core/editor'
 import type { Chart, ChartNote } from '../core/types'
 import type { Railway } from '../render/railway'
-import { useStore } from '../state/store'
+import { activeRange } from '../core/profile'
+import { activeProfile, useStore } from '../state/store'
+
+/**
+ * Keeps an edited pitch (as stored, before transposition) on the instrument:
+ * within the active switch range, as heard after the current transposition.
+ */
+function playable(storedMidi: number): number {
+  const s = useStore.getState()
+  const r = activeRange(activeProfile(s))
+  return Math.max(r.low - s.transpose, Math.min(r.high - s.transpose, storedMidi))
+}
 
 type Gesture =
   | { kind: 'move'; before: Chart; base: Chart; index: number; orig: ChartNote; grab: number; midi: number; moved: boolean }
@@ -46,7 +57,7 @@ export function attachEditor(host: HTMLElement, getRailway: () => Railway | null
       return
     }
     // New note on the clicked cell; dragging right lengthens it.
-    const note = { midi: rw.midiAt(y) - s.transpose, time: snapFloor(rw.timeAt(x), step), duration: step }
+    const note = { midi: playable(rw.midiAt(y) - s.transpose), time: snapFloor(rw.timeAt(x), step), duration: step }
     const { notes, index } = addNote(s.chart.notes, note)
     const base = { ...s.chart, notes }
     s.previewEdit(base, index)
@@ -72,7 +83,7 @@ export function attachEditor(host: HTMLElement, getRailway: () => Railway | null
       note = { ...g.orig, duration: Math.max(step, end - g.orig.time) }
     } else {
       const time = snapRound(rw.timeAt(x) - g.grab, step)
-      const midi = rw.midiAt(y) - s.transpose
+      const midi = playable(rw.midiAt(y) - s.transpose)
       if (time === g.orig.time && midi === g.orig.midi && !g.moved) return
       g.moved = true
       if (midi !== g.midi) {
@@ -151,7 +162,11 @@ export function editorKey(e: KeyboardEvent): boolean {
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     // Moves the note on screen: up is lower pitch (low notes sit on top, like the stem).
     const n = s.chart.notes[i]
-    const midi = n.midi + (e.key === 'ArrowUp' ? -1 : 1)
+    const step = e.key === 'ArrowUp' ? -1 : 1
+    const midi = n.midi + step
+    // Stops at the range edge; a note already outside may still move back toward it.
+    const outside = (m: number) => Math.abs(playable(m) - m)
+    if (outside(midi) > 0 && outside(midi) >= outside(n.midi)) return true
     const { notes, index } = replaceNote(s.chart.notes, i, { ...n, midi })
     s.commitEdit({ ...s.chart, notes }, s.chart, index)
     void player.preview(midi)

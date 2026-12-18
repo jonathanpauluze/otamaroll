@@ -103,8 +103,9 @@ button.primary {
   border-color: var(--accent);
   color: var(--accent-ink);
 }
+/* Not opacity: it would create a stacking context and trap the tooltip under the railway. */
 button.primary:hover {
-  opacity: 0.88;
+  background: color-mix(in srgb, var(--accent) 86%, var(--bg));
 }
 button.icon-only {
   padding: 0;
@@ -142,6 +143,9 @@ input[type='range'] {
 }
 
 .topbar {
+  /* Above the railway, so tooltips hanging below the buttons stay visible. */
+  position: relative;
+  z-index: 5;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -211,6 +215,8 @@ input[type='range'] {
 }
 
 .controls {
+  position: relative;
+  z-index: 5;
   background: var(--panel);
   border-top: 1px solid var(--line);
   padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
@@ -835,6 +841,68 @@ button.mic-on {
     flex: 1 1 100px;
   }
   .editor-help {
+    display: none;
+  }
+}
+
+/* ---------- tooltips ---------- */
+[data-tip] {
+  position: relative;
+}
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 30;
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.12s, transform 0.12s;
+}
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 0.3s;
+}
+[data-tip-pos='bottom']::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+  transform: translate(-50%, -4px);
+}
+[data-tip-align='end']::after {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px);
+}
+[data-tip-align='end'][data-tip-pos='bottom']::after {
+  transform: translate(0, -4px);
+}
+[data-tip-align='end']:hover::after,
+[data-tip-align='end']:focus-visible::after {
+  transform: none;
+}
+/* Only the content fades, so the tooltip explaining why stays readable. */
+button[aria-disabled='true'] {
+  cursor: default;
+}
+button[aria-disabled='true'] > svg {
+  opacity: 0.35;
+}
+@media (hover: none) {
+  [data-tip]::after {
     display: none;
   }
 }

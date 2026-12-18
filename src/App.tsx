@@ -29,6 +29,12 @@ export default function App() {
   const editing = useStore((s) => s.editing)
   const setEditing = useStore((s) => s.setEditing)
 
+  function cancelEdit() {
+    const s = useStore.getState()
+    if (s.editBackup && s.chart !== s.editBackup && !confirm(t.discardConfirm)) return
+    s.cancelEditing()
+  }
+
   async function onFile(file: File) {
     if (/\.json$/i.test(file.name) || file.type === 'application/json') {
       try {
@@ -68,13 +74,24 @@ export default function App() {
           {artist && <span className="muted"> · {artist}</span>}
         </span>
         <div className="group">
-          <button className="tb" onClick={() => setSongsOpen(true)} aria-label={t.songs}>
+          <button className="tb" onClick={() => setSongsOpen(true)} aria-label={t.songs} data-tip={t.songsTip} data-tip-pos="bottom" data-tip-align="end">
             <ListMusic size={18} /> <span className="tb-label">{t.songs}</span>
           </button>
-          <button className={editing ? 'tb on' : 'tb'} onClick={() => setEditing(!editing)} title={t.editHint} aria-label={editing ? t.done : t.edit}>
-            {editing ? <Check size={18} /> : <Pencil size={18} />} <span className="tb-label">{editing ? t.done : t.edit}</span>
-          </button>
-          <button className="tb primary" onClick={() => fileRef.current?.click()} title={t.openHint} aria-label={t.open}>
+          {editing ? (
+            <>
+              <button className="tb" onClick={cancelEdit} aria-label={t.cancelEdit} data-tip={t.cancelEditHint} data-tip-pos="bottom" data-tip-align="end">
+                <X size={18} /> <span className="tb-label">{t.cancelEdit}</span>
+              </button>
+              <button className="tb on" onClick={() => setEditing(false)} aria-label={t.done} data-tip={t.doneHint} data-tip-pos="bottom" data-tip-align="end">
+                <Check size={18} /> <span className="tb-label">{t.done}</span>
+              </button>
+            </>
+          ) : (
+            <button className="tb" onClick={() => setEditing(true)} aria-label={t.edit} data-tip={t.editHint} data-tip-pos="bottom" data-tip-align="end">
+              <Pencil size={18} /> <span className="tb-label">{t.edit}</span>
+            </button>
+          )}
+          <button className="tb primary" onClick={() => fileRef.current?.click()} aria-label={t.open} data-tip={t.openHint} data-tip-pos="bottom" data-tip-align="end">
             <FolderOpen size={18} /> <span className="tb-label">{t.open}</span>
           </button>
         </div>

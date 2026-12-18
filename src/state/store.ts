@@ -64,6 +64,8 @@ interface State {
   selected: number | null
   canUndo: boolean
   canRedo: boolean
+  /** The chart as it was when editing started (for Cancel). */
+  editBackup: Chart | null
 
   loadChart: (chart: Chart, notice?: string | null) => void
   setTranspose: (semitones: number) => void
@@ -92,6 +94,8 @@ interface State {
   setLang: (lang: LangPref) => void
   setTheme: (theme: ThemePref) => void
   setEditing: (on: boolean) => void
+  /** Leaves the editor discarding every change made since entering it. */
+  cancelEditing: () => void
   setGrid: (grid: GridDiv) => void
   select: (index: number | null) => void
   /** Shows an edited chart without recording it (live drag). */
@@ -152,6 +156,7 @@ export const useStore = create<State>()(
       selected: null,
       canUndo: false,
       canRedo: false,
+      editBackup: null,
 
       loadChart: (chart, notice = null) => {
         player.setChart(chart)
@@ -245,7 +250,16 @@ export const useStore = create<State>()(
           get().clearLoop()
         }
         player.setTailRoom(editing ? editTail(get().chart) : 0)
-        set({ editing, selected: null })
+        set({ editing, selected: null, editBackup: editing ? get().chart : null })
+      },
+      cancelEditing: () => {
+        const backup = get().editBackup
+        if (backup && backup !== get().chart) {
+          player.updateChart(backup)
+          history.clear()
+          set({ chart: backup, canUndo: false, canRedo: false })
+        }
+        get().setEditing(false)
       },
       setGrid: (grid) => set({ grid }),
       setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
