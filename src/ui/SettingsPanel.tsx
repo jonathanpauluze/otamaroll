@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Monitor, Moon, Play, Sun, Volume2, VolumeX, X } from 'lucide-react'
-import { LANGS, type Lang } from '../i18n'
+import { LANGS, type LangPref } from '../i18n'
 import { player } from '../audio/player'
 import { noteNameWithOctave } from '../core/pitch'
 import { isCalibrated, type SwitchPos } from '../core/profile'
@@ -185,7 +185,8 @@ export function SettingsPanel({ onCalibrate }: { onCalibrate: () => void }) {
           </div>
           <label className="field">
             <span>{t.language}</span>
-            <select value={s.lang} onChange={(e) => s.setLang(e.target.value as Lang)}>
+            <select value={s.lang} onChange={(e) => s.setLang(e.target.value as LangPref)}>
+              <option value="system">{t.themeSystem}</option>
               {LANGS.map((l) => (
                 <option key={l.id} value={l.id}>{l.label}</option>
               ))}

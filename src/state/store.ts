@@ -16,7 +16,7 @@ import {
 import { autoFitShift } from '../core/transpose'
 import { History, rescaleBpm, type GridDiv } from '../core/editor'
 import type { GuideTimbre } from '../audio/timbre'
-import { detectLang, type Lang } from '../i18n'
+import { resolveLang, type LangPref } from '../i18n'
 import { SONGS } from '../core/songs'
 
 export type ThemePref = 'system' | 'light' | 'dark'
@@ -54,7 +54,8 @@ interface State {
   guideTimbre: GuideTimbre
   /** Settings panel (side panel on wide screens, bottom sheet on phones). */
   settingsOpen: boolean
-  lang: Lang
+  /** Language choice; 'system' follows the browser (English if unsupported). */
+  lang: LangPref
   theme: ThemePref
   /** Chart editor (on the railway). */
   editing: boolean
@@ -88,7 +89,7 @@ interface State {
   setMicSettings: (patch: Partial<Pick<State, 'toleranceCents' | 'octaveStrict' | 'waitMode' | 'guideWithMic'>>) => void
   setGuideTimbre: (timbre: GuideTimbre) => void
   setSettingsOpen: (open: boolean) => void
-  setLang: (lang: Lang) => void
+  setLang: (lang: LangPref) => void
   setTheme: (theme: ThemePref) => void
   setEditing: (on: boolean) => void
   setGrid: (grid: GridDiv) => void
@@ -144,7 +145,7 @@ export const useStore = create<State>()(
       guideWithMic: false,
       guideTimbre: 'otamatone',
       settingsOpen: false,
-      lang: detectLang(),
+      lang: 'system',
       theme: 'system',
       editing: false,
       grid: 8,
@@ -252,7 +253,7 @@ export const useStore = create<State>()(
         // A built-in song follows the language (a user's chart keeps its title).
         const { chart } = get()
         const song = SONGS.find((x) => x.title['pt-BR'] === chart.title || x.title.en === chart.title)
-        set(song ? { lang, chart: { ...chart, title: song.title[lang] } } : { lang })
+        set(song ? { lang, chart: { ...chart, title: song.title[resolveLang(lang)] } } : { lang })
       },
       setTheme: (theme) => set({ theme }),
       select: (selected) => set({ selected }),
@@ -289,9 +290,17 @@ export const useStore = create<State>()(
     }),
     {
       name: 'otamaroll',
-      version: 2,
+      version: 3,
       // v1 had no profiles/view settings: the new keys fall back to their defaults.
-      migrate: (persisted) => persisted as State,
+      // v3: language and theme follow the system unless the user picked one.
+      migrate: (persisted, version) => {
+        const s = persisted as State
+        if (version < 3) {
+          s.lang = 'system'
+          s.theme = 'system'
+        }
+        return s
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         chart: s.chart,

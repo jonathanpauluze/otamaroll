@@ -288,10 +288,22 @@ export const LANGS: { id: Lang; label: string }[] = [
 ]
 const dicts: Record<Lang, Dict> = { 'pt-BR': ptBR, en }
 
-/** Browser language, used until the user picks one. */
+/** The user's choice, or 'system' to follow the browser/OS language. */
+export type LangPref = 'system' | Lang
+
+/** System language: the first supported one in the browser's list; English otherwise. */
 export function detectLang(): Lang {
-  return typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en'
+  if (typeof navigator === 'undefined') return 'en'
+  const list = navigator.languages?.length ? navigator.languages : [navigator.language]
+  for (const l of list) {
+    const code = l?.toLowerCase() ?? ''
+    if (code.startsWith('pt')) return 'pt-BR'
+    if (code.startsWith('en')) return 'en'
+  }
+  return 'en'
 }
+
+export const resolveLang = (pref: LangPref): Lang => (pref === 'system' ? detectLang() : pref)
 
 let current: Dict = dicts[detectLang()]
 let currentLang: Lang = detectLang()
