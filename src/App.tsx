@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, FolderOpen, ListMusic, Pencil, X } from 'lucide-react'
 import { SongList } from './ui/SongList'
+import { LogoLockup, LogoMark } from './ui/Logo'
 import { player } from './audio/player'
 import { parseMidi, trackToChart, type ParsedMidi } from './core/midiImport'
 import { parseChartJson } from './core/editor'
@@ -67,7 +68,12 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <span className="logo">
-          Otama<b>roll</b>
+          <span className="logo-full">
+            <LogoLockup />
+          </span>
+          <span className="logo-small">
+            <LogoMark />
+          </span>
         </span>
         <span className="song-title" title={title}>
           {title}

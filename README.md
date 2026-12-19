@@ -64,6 +64,7 @@ npm run dev:https   # certificado autoassinado: aceite o aviso do navegador uma 
 - Ícones do pacote [Lucide](https://lucide.dev) (lucide-react) no lugar dos emojis e símbolos
 - Tema claro, escuro ou do sistema (Ajustes → Aparência), inclusive na pista; cores tiradas do próprio instrumento (braço preto, cabeça branca)
 - Idioma português ou inglês (Ajustes → Aparência); começa pelo idioma do navegador
+- Logo: colcheia com rosto inspirada no instrumento (bandeira no topo, faixas com cores das notas dentro da haste); a cabeça faz o "O" de "tama**roll**". Arquivos em `public/logo.svg`, `public/logo-dark.svg` e `public/favicon.svg` (o ícone da aba segue o tema do sistema)
 - "Músicas" substitui o botão Demo: lista de melodias simples em domínio público (Ode à Alegria, Brilha brilha estrelinha, Mary Had a Little Lamb, Frère Jacques, Parabéns pra você, London Bridge, Old MacDonald, Jingle Bells, Noite Feliz), escritas em `src/core/songs.ts`
 
 ## Estrutura

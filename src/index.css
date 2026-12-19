@@ -154,8 +154,19 @@ input[type='range'] {
   border-bottom: 1px solid var(--line);
 }
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
   font-size: 18px;
   letter-spacing: -0.02em;
+}
+.logo-mark,
+.logo-lockup {
+  display: block;
+}
+.logo-small {
+  display: none;
 }
 .logo b {
   color: var(--accent);
@@ -380,8 +391,12 @@ input[type='range'] {
   .hint {
     display: none;
   }
-  .logo {
+  /* Phones keep the mark and drop the word, leaving room for the song title. */
+  .logo-full {
     display: none;
+  }
+  .logo-small {
+    display: block;
   }
 }
 
