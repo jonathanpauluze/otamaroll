@@ -171,9 +171,31 @@ input[type='range'] {
 .logo b {
   color: var(--accent);
 }
-.song-title {
+/* The song title doubles as the song picker. */
+.song-slot {
   flex: 1;
-  font-weight: 600;
+  min-width: 0;
+  display: flex;
+}
+button.song-picker {
+  min-width: 0;
+  max-width: 100%;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 0 8px;
+  margin-left: -8px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 15px;
+}
+button.song-picker:hover {
+  border-color: var(--line);
+  background: var(--panel);
+}
+button.song-picker svg {
+  color: var(--muted);
+}
+.song-title {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -638,8 +660,9 @@ input[type='number'] {
 .panel-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px 0 12px;
+  /* More room between sections than between the fields inside one. */
+  gap: 12px;
+  padding: 16px 0 20px;
   border-bottom: 1px solid var(--line);
 }
 .panel-section:last-of-type {
@@ -754,6 +777,21 @@ input[type='number'] {
 }
 
 /* ---------- mic practice ---------- */
+/* The mic is what makes this more than a MIDI player: it carries a label on wide screens. */
+.controls button.mic {
+  width: auto;
+  gap: 8px;
+  padding: 0 14px 0 12px;
+}
+@media (max-width: 700px), (max-height: 520px) {
+  .controls button.mic {
+    width: 44px;
+    padding: 0;
+  }
+  .mic-label {
+    display: none;
+  }
+}
 button.mic-on {
   background: var(--ok-bg);
   border-color: var(--ok);
@@ -909,11 +947,16 @@ button.mic-on {
 [data-tip-align='end']:focus-visible::after {
   transform: none;
 }
+/* A button whose panel is open needs no tooltip (it would cover the panel). */
+[data-tip][aria-expanded='true']::after {
+  display: none;
+}
 /* Only the content fades, so the tooltip explaining why stays readable. */
 button[aria-disabled='true'] {
   cursor: default;
 }
-button[aria-disabled='true'] > svg {
+button[aria-disabled='true'] > svg,
+button[aria-disabled='true'] > .mic-label {
   opacity: 0.35;
 }
 @media (hover: none) {

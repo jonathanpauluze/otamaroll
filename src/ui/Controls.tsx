@@ -44,7 +44,7 @@ export function Controls() {
           <input type="range" min={RATE_MIN} max={RATE_MAX} step={0.05} value={s.rate} onChange={(e) => s.setRate(Number(e.target.value))} onDoubleClick={() => s.setRate(1)} />
         </label>
         <button
-          className={`icon ${s.micOn ? 'on mic-on' : ''}`}
+          className={`icon mic ${s.micOn ? 'on mic-on' : ''}`}
           data-tip={s.editing ? t.micEditingTip : s.micOn ? t.micStopTip : t.micTip}
           data-tip-align="end"
           aria-label={s.micOn ? t.micStop : t.micListen}
@@ -54,6 +54,7 @@ export function Controls() {
           onClick={() => !s.editing && s.setMicOn(!s.micOn)}
         >
           <Mic size={20} />
+          <span className="mic-label">{s.micOn ? t.micShortOn : t.micShort}</span>
         </button>
         <button className={`icon ${s.settingsOpen ? 'on' : ''}`} aria-label={t.settings} data-tip={t.settingsTip} data-tip-align="end" aria-expanded={s.settingsOpen} onClick={() => s.setSettingsOpen(!s.settingsOpen)}>
           <SlidersHorizontal size={20} />

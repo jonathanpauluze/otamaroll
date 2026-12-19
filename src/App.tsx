@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, FolderOpen, ListMusic, Pencil, X } from 'lucide-react'
+import { Check, ChevronDown, FolderOpen, Pencil, X } from 'lucide-react'
 import { SongList } from './ui/SongList'
 import { LogoLockup, LogoMark } from './ui/Logo'
 import { player } from './audio/player'
@@ -75,14 +75,24 @@ export default function App() {
             <LogoMark />
           </span>
         </span>
-        <span className="song-title" title={title}>
-          {title}
-          {artist && <span className="muted"> · {artist}</span>}
-        </span>
-        <div className="group">
-          <button className="tb" onClick={() => setSongsOpen(true)} aria-label={t.songs} data-tip={t.songsTip} data-tip-pos="bottom" data-tip-align="end">
-            <ListMusic size={18} /> <span className="tb-label">{t.songs}</span>
+        {/* The title is the song picker: what is playing and where to change it, in one place. */}
+        <div className="song-slot">
+          <button
+            className="song-picker"
+            onClick={() => setSongsOpen(true)}
+            aria-label={`${t.songs}: ${title}`}
+            aria-haspopup="dialog"
+            data-tip={t.songsTip}
+            data-tip-pos="bottom"
+          >
+            <span className="song-title">
+              {title}
+              {artist && <span className="muted"> · {artist}</span>}
+            </span>
+            <ChevronDown size={16} />
           </button>
+        </div>
+        <div className="group">
           {editing ? (
             <>
               <button className="tb" onClick={cancelEdit} aria-label={t.cancelEdit} data-tip={t.cancelEditHint} data-tip-pos="bottom" data-tip-align="end">
@@ -97,7 +107,7 @@ export default function App() {
               <Pencil size={18} /> <span className="tb-label">{t.edit}</span>
             </button>
           )}
-          <button className="tb primary" onClick={() => fileRef.current?.click()} aria-label={t.open} data-tip={t.openHint} data-tip-pos="bottom" data-tip-align="end">
+          <button className="tb" onClick={() => fileRef.current?.click()} aria-label={t.open} data-tip={t.openHint} data-tip-pos="bottom" data-tip-align="end">
             <FolderOpen size={18} /> <span className="tb-label">{t.open}</span>
           </button>
         </div>
