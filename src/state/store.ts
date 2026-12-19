@@ -121,6 +121,9 @@ const history = new History()
 export const isCompact = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(max-width: 700px), (max-height: 520px)').matches
 
+/** Narrow screens (phones held upright). */
+const isCompactWidth = () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches
+
 function syncLoop(a: number | null, b: number | null) {
   player.setLoop(a !== null && b !== null ? { a, b } : null)
 }
@@ -131,7 +134,8 @@ export const useStore = create<State>()(
       chart: demoChart(),
       transpose: 0,
       rate: 1,
-      zoom: 180,
+      // Phones show less railway: a tighter default zoom keeps a few seconds in view.
+      zoom: isCompactWidth() ? 130 : 180,
       countIn: true,
       guideVolume: 0.6,
       guideMuted: false,

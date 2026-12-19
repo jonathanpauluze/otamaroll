@@ -60,6 +60,10 @@ const OUT_OF_RANGE = 0xd12f2f
 const HIT = 0x2e9d4f
 const STEM_W = 46
 const LABEL_COL = 44
+/** Narrow canvases (phones): a slimmer stem with the labels inside it, for more look-ahead. */
+const COMPACT_W = 640
+const COMPACT_STEM_W = 34
+const COMPACT_LABEL_COL = 8
 const MARGIN_Y = 24
 /** Thickest a pill gets when sized by the song's pitches. */
 const PILL_MAX = 30
@@ -102,6 +106,12 @@ export class Railway {
   private layout: PitchLayout | null = null
   private opts: RailwayOptions | null = null
   private hitX = 0
+  private compact = false
+  private stemW = STEM_W
+  private labelCol = LABEL_COL
+  /** Halo behind the active note's label (compact stem, where labels sit inside it). */
+  private activeMark = new Graphics()
+  private labelR = 10
   private pal: Palette = PALETTES.light
 
   private getTime: () => number
@@ -175,6 +185,9 @@ export class Railway {
 
     const range = noteRange(chart.notes) ?? { low: 60, high: 72 }
     const songRange = { low: range.low + transpose, high: range.high + transpose }
+    this.compact = w < COMPACT_W
+    this.stemW = this.compact ? COMPACT_STEM_W : STEM_W
+    this.labelCol = this.compact ? COMPACT_LABEL_COL : LABEL_COL
     const L = mirrorLayout(songRange, stemRange, anchors, MARGIN_Y, h - MARGIN_Y * 2, used)
     // Outside the editor, size the pills by the song's own pitches rather than the
     // tightest semitone of the stem: positions stay put, the notes just get thicker.
@@ -188,9 +201,9 @@ export class Railway {
       pillH = Math.max(L.pillH, Math.min(PILL_MAX, gap * 0.85))
     }
     this.layout = { ...L, pillH }
-    this.hitX = LABEL_COL + STEM_W + 8
+    this.hitX = this.labelCol + this.stemW + 8
     // Notes disappear into the stem: nothing is drawn left of its middle.
-    const clipX = LABEL_COL + STEM_W / 2
+    const clipX = this.labelCol + this.stemW / 2
     this.notesMask.clear().rect(clipX, 0, w - clipX, h).fill({ color: 0xffffff })
     this.drawStaff(w)
     this.drawStem()
@@ -210,35 +223,46 @@ export class Railway {
     const L = this.layout!
     const naming = this.opts!.naming
     this.stemLayer.removeChildren().forEach((c) => c.destroy())
-    const stemX = LABEL_COL
+    const stemX = this.labelCol
     const top = L.stemTop
     const bottom = Math.min(this.app.screen.height - 6, L.stemBottom)
 
     const body = new Graphics()
-      .roundRect(stemX - 4, top - 8, STEM_W + 8, bottom - top + 16, 12)
+      .roundRect(stemX - 4, top - 8, this.stemW + 8, bottom - top + 16, 12)
       .fill({ color: this.pal.frame })
       .stroke({ width: 1, color: this.pal.frameLine })
-      .roundRect(stemX + 4, top, STEM_W - 8, bottom - top, (STEM_W - 8) / 2)
+      .roundRect(stemX + 4, top, this.stemW - 8, bottom - top, (this.stemW - 8) / 2)
       .fill({ color: this.pal.stem })
     this.stemLayer.addChild(body)
+    // Drawn under the labels, so the active one gets a halo instead of being covered.
+    this.activeMark = new Graphics()
+    this.stemLayer.addChild(this.activeMark)
 
-    const r = Math.max(6, Math.min(13, L.minGap * 0.45))
+    // Wide: labels in their own column, dashes on the stem. Compact: the labels sit on
+    // the stem itself (dashes only where a label is left out).
+    const labelX = this.compact ? stemX + this.stemW / 2 : this.labelCol / 2
+    const maxR = this.compact ? (this.stemW - 8) / 2 - 1 : 13
+    const r = Math.max(6, Math.min(maxR, L.minGap * 0.45))
+    this.labelR = r
     for (const line of L.lines) {
       const y = L.yFor(line.midi)
       const color = noteColor(line.midi)
-      const dash = new Graphics()
-      for (let x = stemX + 10; x < stemX + STEM_W - 10; x += 7) dash.moveTo(x, y).lineTo(x + 4, y)
-      dash.stroke({ width: line.sharp ? 1 : 2, color })
-      this.stemLayer.addChild(dash)
-      if (line.sharp && r < 9) continue // no room for sharp labels on a tight stem
-      const dot = new Graphics().circle(LABEL_COL / 2, y, r).fill({ color })
+      const labelled = !(line.sharp && r < 9) // no room for sharp labels on a tight stem
+      if (!this.compact || !labelled) {
+        const dash = new Graphics()
+        for (let x = stemX + 10; x < stemX + this.stemW - 10; x += 7) dash.moveTo(x, y).lineTo(x + 4, y)
+        dash.stroke({ width: line.sharp ? 1 : 2, color })
+        this.stemLayer.addChild(dash)
+      }
+      if (!labelled) continue
+      const dot = new Graphics().circle(labelX, y, r).fill({ color })
       const text = noteName(line.midi, naming)
       const label = new BitmapText({
         text,
         style: { fontFamily: FONT, fontSize: Math.max(7, Math.round(r * (text.length > 2 ? 0.75 : text.length > 1 ? 0.95 : 1.15))), fill: 0xffffff, fontWeight: 'bold' },
       })
       label.anchor.set(0.5)
-      label.position.set(LABEL_COL / 2, y)
+      label.position.set(labelX, y)
       this.stemLayer.addChild(dot, label)
     }
   }
@@ -362,10 +386,17 @@ export class Railway {
 
     // Hit indicator on the stem (like the half circle in the videos).
     const ind = this.indicator.clear()
+    const mark = this.activeMark.clear()
     if (active) {
       const y = L.yFor(active.midi)
-      const r = Math.max(7, Math.min(15, L.pillH * 0.4))
-      ind.circle(LABEL_COL + STEM_W / 2, y, r).fill({ color: noteColor(active.midi) }).stroke({ width: 2, color: 0xffffff })
+      const cx = this.labelCol + this.stemW / 2
+      if (this.compact) {
+        // The label is already on the stem: light it with a halo behind it.
+        mark.circle(cx, y, this.labelR + 4).fill({ color: noteColor(active.midi) }).stroke({ width: 2, color: 0xffffff })
+      } else {
+        const r = Math.max(7, Math.min(15, L.pillH * 0.4))
+        ind.circle(cx, y, r).fill({ color: noteColor(active.midi) }).stroke({ width: 2, color: 0xffffff })
+      }
     }
     ind.moveTo(this.hitX, top).lineTo(this.hitX, bottom).stroke({ width: 3, color: this.pal.bar, alpha: 0.9 })
 
@@ -377,8 +408,9 @@ export class Railway {
       let heard = practice.detected
       if (ref !== null && !practice.octaveStrict) heard = ref + pitchDistance(heard, ref, false)
       const onTarget = ref !== null && Math.abs(heard - ref) * 100 <= 50
-      const r = Math.max(9, Math.min(17, L.pillH * 0.48))
-      const cx = LABEL_COL + STEM_W / 2
+      // Compact: just outside the label sitting on the stem.
+      const r = this.compact ? this.labelR + 4 : Math.max(9, Math.min(17, L.pillH * 0.48))
+      const cx = this.labelCol + this.stemW / 2
       // Out of view: pin the ring to the edge with an arrow pointing where the pitch is.
       const lo = L.stemTop + r + 2
       const hi = Math.min(this.app.screen.height - 6, L.stemBottom) - r - 2
