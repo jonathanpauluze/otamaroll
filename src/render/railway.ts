@@ -1,7 +1,7 @@
 import { Application, BitmapText, Container, Graphics } from 'pixi.js'
 import { midiAtY, mirrorLayout, type PitchLayout } from '../core/layout'
 import { gridStep, type GridDiv } from '../core/editor'
-import { noteColor, noteName, type NamingStyle } from '../core/pitch'
+import { noteColor, noteName, noteNameWithOctave, type NamingStyle } from '../core/pitch'
 import type { Anchor } from '../core/profile'
 import { pitchDistance, type NoteStatus } from '../core/scoring'
 import { noteRange, type Range } from '../core/transpose'
@@ -64,6 +64,8 @@ const LABEL_COL = 44
 const COMPACT_W = 640
 const COMPACT_STEM_W = 34
 const COMPACT_LABEL_COL = 8
+/** Radius of the active note's dot on the compact stem. */
+const ACTIVE_R = 12
 const MARGIN_Y = 24
 /** Thickest a pill gets when sized by the song's pitches. */
 const PILL_MAX = 30
@@ -109,9 +111,19 @@ export class Railway {
   private compact = false
   private stemW = STEM_W
   private labelCol = LABEL_COL
-  /** Halo behind the active note's label (compact stem, where labels sit inside it). */
-  private activeMark = new Graphics()
-  private labelR = 10
+  /**
+   * Compact stem: the note being played, as its own labelled dot drawn over everything
+   * (the row may have no label of its own where the stem is tight).
+   */
+  private activeTag = new Container()
+  private activeTagBg = new Graphics()
+  private activeTagText = new BitmapText({ text: '', style: { fontFamily: FONT, fontSize: 12, fill: 0xffffff, fontWeight: 'bold' } })
+  /** Editor: the pitch row under the pointer (displayed midi), lit on the railway. */
+  private hoverMidi: number | null = null
+  private hoverBand = new Graphics()
+  private hoverTag = new Container()
+  private hoverTagBg = new Graphics()
+  private hoverTagText = new BitmapText({ text: '', style: { fontFamily: FONT, fontSize: 11, fill: 0xffffff, fontWeight: 'bold' } })
   private pal: Palette = PALETTES.light
 
   private getTime: () => number
@@ -145,7 +157,11 @@ export class Railway {
       return
     }
     el.appendChild(this.app.canvas)
-    this.app.stage.addChild(this.loopShade, this.staff, this.bars, this.notesLayer, this.stemLayer, this.indicator, this.notesMask)
+    this.hoverTagText.anchor.set(0.5)
+    this.hoverTag.addChild(this.hoverTagBg, this.hoverTagText)
+    this.activeTagText.anchor.set(0.5)
+    this.activeTag.addChild(this.activeTagBg, this.activeTagText)
+    this.app.stage.addChild(this.loopShade, this.staff, this.bars, this.hoverBand, this.notesLayer, this.stemLayer, this.indicator, this.activeTag, this.hoverTag, this.notesMask)
     this.notesLayer.mask = this.notesMask
     this.app.renderer.on('resize', () => this.rebuild())
     // `resizeTo` only follows window resizes; panels opening above or below change the host too.
@@ -185,6 +201,7 @@ export class Railway {
 
     const range = noteRange(chart.notes) ?? { low: 60, high: 72 }
     const songRange = { low: range.low + transpose, high: range.high + transpose }
+    if (!this.opts.editing) this.hoverMidi = null
     this.compact = w < COMPACT_W
     this.stemW = this.compact ? COMPACT_STEM_W : STEM_W
     this.labelCol = this.compact ? COMPACT_LABEL_COL : LABEL_COL
@@ -234,16 +251,16 @@ export class Railway {
       .roundRect(stemX + 4, top, this.stemW - 8, bottom - top, (this.stemW - 8) / 2)
       .fill({ color: this.pal.stem })
     this.stemLayer.addChild(body)
-    // Drawn under the labels, so the active one gets a halo instead of being covered.
-    this.activeMark = new Graphics()
-    this.stemLayer.addChild(this.activeMark)
 
     // Wide: labels in their own column, dashes on the stem. Compact: the labels sit on
     // the stem itself (dashes only where a label is left out).
     const labelX = this.compact ? stemX + this.stemW / 2 : this.labelCol / 2
     const maxR = this.compact ? (this.stemW - 8) / 2 - 1 : 13
     const r = Math.max(6, Math.min(maxR, L.minGap * 0.45))
-    this.labelR = r
+    if (this.opts!.editing) {
+      this.drawEditorLabels(labelX)
+      return
+    }
     for (const line of L.lines) {
       const y = L.yFor(line.midi)
       const color = noteColor(line.midi)
@@ -265,6 +282,56 @@ export class Railway {
       label.position.set(labelX, y)
       this.stemLayer.addChild(dot, label)
     }
+  }
+
+  /**
+   * Editor stem: every semitone is a row, too many for coloured dots. The colour stays
+   * on the dashes; the names become plain text: every C with its octave, other natural
+   * notes where there is room.
+   */
+  private drawEditorLabels(labelX: number) {
+    const L = this.layout!
+    const naming = this.opts!.naming
+    const stemX = this.labelCol
+    const fontSize = 10
+    const room = fontSize + 3
+    for (const line of L.lines) {
+      const y = L.yFor(line.midi)
+      const dash = new Graphics()
+      for (let x = stemX + 10; x < stemX + this.stemW - 10; x += 7) dash.moveTo(x, y).lineTo(x + 4, y)
+      dash.stroke({ width: line.sharp ? 1 : 2, color: noteColor(line.midi), alpha: line.sharp ? 0.6 : 1 })
+      this.stemLayer.addChild(dash)
+    }
+    const naturals = L.lines.filter((l) => !l.sharp)
+    const isC = (m: number) => ((m % 12) + 12) % 12 === 0
+    const taken: number[] = []
+    const fits = (y: number) => taken.every((t) => Math.abs(t - y) >= room)
+    // Cs first, so they are never crowded out; then the rest, where they fit.
+    for (const pass of [true, false]) {
+      for (const line of naturals) {
+        if (isC(line.midi) !== pass) continue
+        const y = L.yFor(line.midi)
+        if (!pass && !fits(y)) continue
+        taken.push(y)
+        const label = new BitmapText({
+          text: pass ? noteNameWithOctave(line.midi, naming) : noteName(line.midi, naming),
+          style: { fontFamily: FONT, fontSize, fill: pass ? this.pal.ink : this.pal.line, fontWeight: pass ? 'bold' : 'normal' },
+        })
+        label.anchor.set(0.5)
+        label.position.set(labelX, y)
+        // On the compact stem the text sits over the dashes: give it the stem's colour behind.
+        if (this.compact) {
+          const w = label.width + 6
+          this.stemLayer.addChild(new Graphics().roundRect(labelX - w / 2, y - 7, w, 14, 4).fill({ color: this.pal.stem }))
+        }
+        this.stemLayer.addChild(label)
+      }
+    }
+  }
+
+  /** Editor: light the pitch row under the pointer (displayed midi), or none. */
+  setHover(midi: number | null) {
+    this.hoverMidi = midi
   }
 
   private buildNotes() {
@@ -297,9 +364,10 @@ export class Railway {
         .roundRect(-3, -pillH / 2 - 3, width + 6, pillH + 6, pillH / 2 + 3)
         .stroke({ width: 3, color: HIT })
       ring.visible = false
+      // Selection: a thin outline close to the pill (a thick one turns short notes into targets).
       const sel = new Graphics()
-        .roundRect(-3, -pillH / 2 - 3, width + 6, pillH + 6, pillH / 2 + 3)
-        .stroke({ width: 3, color: this.pal.ink })
+        .roundRect(-2, -pillH / 2 - 2, width + 4, pillH + 4, pillH / 2 + 2)
+        .stroke({ width: 2, color: this.pal.ink })
       sel.visible = false
       if (width < fontSize * 0.9) label.visible = false
       view.addChild(pill, label, ring, sel)
@@ -376,6 +444,23 @@ export class Railway {
       }
     }
 
+    // Editor: the row under the pointer, and its name on the stem.
+    const band = this.hoverBand.clear()
+    const m = editing ? this.hoverMidi : null
+    this.hoverTag.visible = m !== null
+    if (m !== null) {
+      const y = L.yFor(m)
+      const rowH = Math.max(6, Math.abs(L.yFor(m + 0.5) - L.yFor(m - 0.5)))
+      const color = noteColor(m)
+      band.rect(this.hitX, y - rowH / 2, w - this.hitX, rowH).fill({ color, alpha: 0.16 })
+      const text = noteNameWithOctave(m, this.opts.naming)
+      if (this.hoverTagText.text !== text) this.hoverTagText.text = text
+      const tagW = Math.max(this.hoverTagText.width + 10, 26)
+      const cx = this.compact ? this.labelCol + this.stemW / 2 : this.labelCol / 2
+      this.hoverTagBg.clear().roundRect(-tagW / 2, -9, tagW, 18, 9).fill({ color }).stroke({ width: 1.5, color: 0xffffff })
+      this.hoverTag.position.set(cx, y)
+    }
+
     // Loop region shading.
     const shade = this.loopShade.clear()
     if (loop.a !== null) {
@@ -386,13 +471,16 @@ export class Railway {
 
     // Hit indicator on the stem (like the half circle in the videos).
     const ind = this.indicator.clear()
-    const mark = this.activeMark.clear()
+    this.activeTag.visible = false
     if (active) {
       const y = L.yFor(active.midi)
       const cx = this.labelCol + this.stemW / 2
       if (this.compact) {
-        // The label is already on the stem: light it with a halo behind it.
-        mark.circle(cx, y, this.labelR + 4).fill({ color: noteColor(active.midi) }).stroke({ width: 2, color: 0xffffff })
+        const text = noteName(active.midi, this.opts.naming)
+        if (this.activeTagText.text !== text) this.activeTagText.text = text
+        this.activeTagBg.clear().circle(0, 0, ACTIVE_R).fill({ color: noteColor(active.midi) }).stroke({ width: 2, color: 0xffffff })
+        this.activeTag.position.set(cx, y)
+        this.activeTag.visible = true
       } else {
         const r = Math.max(7, Math.min(15, L.pillH * 0.4))
         ind.circle(cx, y, r).fill({ color: noteColor(active.midi) }).stroke({ width: 2, color: 0xffffff })
@@ -409,7 +497,7 @@ export class Railway {
       if (ref !== null && !practice.octaveStrict) heard = ref + pitchDistance(heard, ref, false)
       const onTarget = ref !== null && Math.abs(heard - ref) * 100 <= 50
       // Compact: just outside the label sitting on the stem.
-      const r = this.compact ? this.labelR + 4 : Math.max(9, Math.min(17, L.pillH * 0.48))
+      const r = this.compact ? ACTIVE_R + 5 : Math.max(9, Math.min(17, L.pillH * 0.48))
       const cx = this.labelCol + this.stemW / 2
       // Out of view: pin the ring to the edge with an arrow pointing where the pitch is.
       const lo = L.stemTop + r + 2

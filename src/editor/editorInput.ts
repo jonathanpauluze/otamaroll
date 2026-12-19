@@ -72,6 +72,9 @@ export function attachEditor(host: HTMLElement, getRailway: () => Railway | null
     if (!gesture) {
       const hit = x >= rw.playLineX ? rw.noteAt(x, y) : null
       host.style.cursor = !hit ? (x >= rw.playLineX ? 'crosshair' : '') : hit.part === 'end' ? 'ew-resize' : 'grab'
+      // The row a click would add to (kept on the instrument, as the new note will be).
+      const t = useStore.getState().transpose
+      rw.setHover(x >= rw.playLineX ? playable(rw.midiAt(y) - t) + t : null)
       return
     }
     const s = useStore.getState()
@@ -92,15 +95,22 @@ export function attachEditor(host: HTMLElement, getRailway: () => Railway | null
       }
       note = { ...g.orig, time, midi }
     }
+    rw.setHover(note.midi + s.transpose)
     const { notes, index } = replaceNote(g.base.notes, g.index, note)
     s.previewEdit({ ...g.base, notes }, index)
   }
 
-  function onUp() {
+  function onUp(e: PointerEvent) {
+    // Touch has no hover: the lit row only follows a drag.
+    if (e.pointerType !== 'mouse') getRailway()?.setHover(null)
     if (!gesture) return
     const s = useStore.getState()
     s.commitEdit(s.chart, gesture.before)
     gesture = null
+  }
+
+  function onLeave() {
+    if (!gesture) getRailway()?.setHover(null)
   }
 
   function onContext(e: MouseEvent) {
@@ -126,6 +136,7 @@ export function attachEditor(host: HTMLElement, getRailway: () => Railway | null
   host.addEventListener('pointermove', onMove)
   host.addEventListener('pointerup', onUp)
   host.addEventListener('pointercancel', onUp)
+  host.addEventListener('pointerleave', onLeave)
   host.addEventListener('contextmenu', onContext)
   host.addEventListener('wheel', onWheel, { passive: false })
   return () => {
@@ -133,9 +144,11 @@ export function attachEditor(host: HTMLElement, getRailway: () => Railway | null
     host.removeEventListener('pointermove', onMove)
     host.removeEventListener('pointerup', onUp)
     host.removeEventListener('pointercancel', onUp)
+    host.removeEventListener('pointerleave', onLeave)
     host.removeEventListener('contextmenu', onContext)
     host.removeEventListener('wheel', onWheel)
     host.style.cursor = ''
+    getRailway()?.setHover(null)
   }
 }
 

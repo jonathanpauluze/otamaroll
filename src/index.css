@@ -878,6 +878,15 @@ button.mic-on {
   flex-basis: 100%;
   margin: 0;
 }
+.editor-bar .details-toggle {
+  display: none;
+}
+.details-toggle .chevron {
+  transition: transform 0.15s;
+}
+.details-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
 .railway.editing canvas {
   cursor: inherit;
 }
@@ -895,6 +904,25 @@ button.mic-on {
   }
   .editor-help {
     display: none;
+  }
+  /* Song details fold behind a button; the tools stay on one row. */
+  .editor-bar .details-toggle {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .editor-bar .editor-details {
+    display: none;
+    order: 2;
+    flex-basis: 100%;
+  }
+  .editor-bar.details-open .editor-details {
+    display: flex;
+  }
+  .editor-bar .grid-label {
+    display: none;
+  }
+  .editor-bar button {
+    padding: 0 8px;
   }
 }
 

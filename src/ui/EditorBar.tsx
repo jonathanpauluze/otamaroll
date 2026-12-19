@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Download, FilePlus2, Redo2, Trash2, Undo2 } from 'lucide-react'
+import { ChevronDown, Download, FilePlus2, Redo2, Trash2, Undo2 } from 'lucide-react'
 import { blankChart, chartToJson, deleteNote, GRID_DIVS } from '../core/editor'
 import { t } from '../i18n'
 import { useStore } from '../state/store'
@@ -20,6 +20,8 @@ const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: co
 export function EditorBar() {
   const s = useStore()
   const chart = s.chart
+  // Phones: the song details fold away behind a button, leaving the editing tools.
+  const [detailsOpen, setDetailsOpen] = useState(false)
   function exportJson() {
     const blob = new Blob([chartToJson(chart)], { type: 'application/json' })
     const a = document.createElement('a')
@@ -30,8 +32,8 @@ export function EditorBar() {
   }
 
   return (
-    <div className="editor-bar">
-      <div className="group wrap">
+    <div className={`editor-bar ${detailsOpen ? 'details-open' : ''}`}>
+      <div className="group wrap editor-details" id="editor-details">
         <input className="title-input" value={chart.title} placeholder={t.songTitle} aria-label={t.songTitle}
           onChange={(e) => useStore.setState({ chart: { ...chart, title: e.target.value } })} />
         <input className="artist-input" value={chart.artist ?? ''} placeholder={t.artist} aria-label={t.artist}
@@ -49,11 +51,17 @@ export function EditorBar() {
             ))}
           </select>
         </label>
+        {/* Song-wide actions sit with the song's details; the other group edits notes. */}
+        <button onClick={() => confirm(t.newSongConfirm) && s.loadChart(blankChart(t.untitled, chart.bpm))}><FilePlus2 size={18} /> {t.newSong}</button>
+        <button onClick={exportJson} title={t.exportHint}><Download size={18} /> {t.exportJson}</button>
       </div>
       <div className="group wrap">
-        <span className="muted">{t.grid}</span>
+        <button className="details-toggle" aria-expanded={detailsOpen} aria-controls="editor-details" onClick={() => setDetailsOpen(!detailsOpen)}>
+          {t.details} <ChevronDown size={16} className="chevron" />
+        </button>
+        <span className="muted grid-label">{t.grid}</span>
         {GRID_DIVS.map((d) => (
-          <button key={d} className={s.grid === d ? 'on' : ''} onClick={() => s.setGrid(d)}>1/{d}</button>
+          <button key={d} className={`grid-btn ${s.grid === d ? 'on' : ''}`} aria-label={`${t.grid} 1/${d}`} aria-pressed={s.grid === d} onClick={() => s.setGrid(d)}>1/{d}</button>
         ))}
         <button onClick={s.undo} disabled={!s.canUndo} title={t.undo} aria-label={t.undo}><Undo2 size={18} /></button>
         <button onClick={s.redo} disabled={!s.canRedo} title={t.redo} aria-label={t.redo}><Redo2 size={18} /></button>
@@ -65,8 +73,6 @@ export function EditorBar() {
         >
           <Trash2 size={18} />
         </button>
-        <button onClick={() => confirm(t.newSongConfirm) && s.loadChart(blankChart(t.untitled, chart.bpm))}><FilePlus2 size={18} /> {t.newSong}</button>
-        <button onClick={exportJson} title={t.exportHint}><Download size={18} /> {t.exportJson}</button>
       </div>
       <p className="muted small editor-help">{touch ? t.editorHelpTouch : t.editorHelp}</p>
     </div>
