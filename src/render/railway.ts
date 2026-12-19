@@ -61,6 +61,8 @@ const HIT = 0x2e9d4f
 const STEM_W = 46
 const LABEL_COL = 44
 const MARGIN_Y = 24
+/** Thickest a pill gets when sized by the song's pitches. */
+const PILL_MAX = 30
 const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif'
 
 const darker = (c: number, f = 0.78) =>
@@ -173,7 +175,19 @@ export class Railway {
 
     const range = noteRange(chart.notes) ?? { low: 60, high: 72 }
     const songRange = { low: range.low + transpose, high: range.high + transpose }
-    this.layout = mirrorLayout(songRange, stemRange, anchors, MARGIN_Y, h - MARGIN_Y * 2, used)
+    const L = mirrorLayout(songRange, stemRange, anchors, MARGIN_Y, h - MARGIN_Y * 2, used)
+    // Outside the editor, size the pills by the song's own pitches rather than the
+    // tightest semitone of the stem: positions stay put, the notes just get thicker.
+    // (The editor keeps the semitone size, as every row there is a target.)
+    let pillH = L.pillH
+    if (!this.opts.editing) {
+      const ys = [...new Set(chart.notes.map((n) => n.midi + transpose))].map(L.yFor).sort((a, b) => a - b)
+      let gap = Infinity
+      for (let i = 1; i < ys.length; i++) gap = Math.min(gap, ys[i] - ys[i - 1])
+      if (!Number.isFinite(gap)) gap = L.minGap
+      pillH = Math.max(L.pillH, Math.min(PILL_MAX, gap * 0.85))
+    }
+    this.layout = { ...L, pillH }
     this.hitX = LABEL_COL + STEM_W + 8
     // Notes disappear into the stem: nothing is drawn left of its middle.
     const clipX = LABEL_COL + STEM_W / 2
