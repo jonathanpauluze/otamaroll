@@ -311,7 +311,7 @@ export class Railway {
     }
     if (practice?.waiting !== null && practice?.waiting !== undefined) active = this.sprites[practice.waiting] ?? active
 
-    // Bar lines (dark) and beats (light).
+    // Bar lines and beats stay well below the play line, so the notes lead the eye.
     const spb = 60 / chart.bpm
     const beatsPerBar = chart.timeSignature[0] * (4 / chart.timeSignature[1])
     const { top, bottom } = L
@@ -322,7 +322,7 @@ export class Railway {
       const x = xAt(b * spb)
       if (x < this.hitX) continue
       const isBar = Math.abs(b % beatsPerBar) < 1e-6
-      g.moveTo(x, top).lineTo(x, bottom).stroke({ width: isBar ? 2 : 1, color: this.pal.bar, alpha: isBar ? 0.85 : editing ? 0.3 : 0.12 })
+      g.moveTo(x, top).lineTo(x, bottom).stroke({ width: isBar ? 1.5 : 1, color: this.pal.bar, alpha: isBar ? (editing ? 0.5 : 0.28) : editing ? 0.22 : 0.08 })
     }
     // Editor grid: subdivisions between the beats.
     const step = gridStep(chart.bpm, grid)
@@ -334,7 +334,7 @@ export class Railway {
         if (Math.abs(time / spb - Math.round(time / spb)) < 1e-6) continue
         const x = xAt(time)
         if (x < this.hitX) continue
-        g.moveTo(x, top).lineTo(x, bottom).stroke({ width: 1, color: this.pal.bar, alpha: 0.08 })
+        g.moveTo(x, top).lineTo(x, bottom).stroke({ width: 1, color: this.pal.bar, alpha: 0.07 })
       }
     }
 
