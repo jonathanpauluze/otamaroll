@@ -481,6 +481,10 @@ input[type='number'] {
 .cal-head .close {
   margin-left: auto;
 }
+.cal-profile select,
+.cal-profile input {
+  max-width: 240px;
+}
 .tuner {
   display: flex;
   flex-wrap: wrap;
@@ -542,8 +546,21 @@ input[type='number'] {
   overflow: auto;
   padding: 0 12px 12px;
 }
+.cal-range-layout {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+}
 .cal-range {
-  max-width: 640px;
+  flex: 1;
+  max-width: 560px;
+}
+.cal-range-stem .stem-editor {
+  height: min(62dvh, 560px);
+}
+.stem-highlight {
+  fill: var(--ok);
+  fill-opacity: 0.22;
 }
 .field-row {
   display: flex;
@@ -601,19 +618,96 @@ input[type='number'] {
 }
 .cal-foot {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
   gap: 8px;
   padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
   background: var(--panel);
   border-top: 1px solid var(--line);
+}
+.cal-foot .spacer {
+  flex: 1;
+}
+/* Small menu opening upward from the footer (a <details>, so it needs no script). */
+.menu {
+  position: relative;
+}
+.menu summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+.menu summary svg {
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.menu:not([open]) summary svg {
+  transform: rotate(180deg);
+}
+.menu-list {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.menu-list button {
+  justify-content: flex-start;
+  border-color: transparent;
+  background: transparent;
+}
+.menu-list button:hover {
+  background: var(--on);
+}
+.menu-list .danger {
+  color: var(--danger, #d64545);
 }
 @media (max-width: 640px) {
   .cal-positions {
     flex-direction: column;
     align-items: center;
   }
+  /* Instructions before the stem, so the drawing is never shown without them. */
+  .anchor-panel {
+    order: -1;
+    max-width: none;
+  }
   .stem-editor {
     height: 60dvh;
+  }
+  /* No room beside the fields on phones; the positions step shows the stem. */
+  .cal-range-stem {
+    display: none;
+  }
+  /* Title and close on the first row, the profile picker below. */
+  .cal-head h2 {
+    flex: 1;
+  }
+  .cal-head .cal-profile {
+    order: 2;
+    flex-basis: 100%;
+  }
+  .cal-profile select,
+  .cal-profile input {
+    flex: 1;
+    max-width: none;
   }
 }
 

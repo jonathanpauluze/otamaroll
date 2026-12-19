@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Mic, MicOff, X } from 'lucide-react'
+import { Check, ChevronUp, Mic, MicOff, Pencil, X } from 'lucide-react'
 import { noteNameWithOctave } from '../core/pitch'
 import { activeRange, factoryCalibration, isFactoryId, type Profile, type SwitchPos } from '../core/profile'
 import { stemPosition } from '../core/stemModel'
@@ -15,6 +15,8 @@ export function Calibration({ onClose }: { onClose: () => void }) {
   const store = useStore()
   const [draft, setDraft] = useState<Profile>(() => structuredClone(activeProfile(store)))
   const [step, setStep] = useState<'range' | 'positions'>('range')
+  // The profile name is edited in place of the picker, so it is never shown twice.
+  const [renaming, setRenaming] = useState(false)
   const mic = useMicPitch()
   const range = activeRange(draft)
 
@@ -42,34 +44,34 @@ export function Calibration({ onClose }: { onClose: () => void }) {
     <div className="calibration" role="dialog" aria-modal="true" aria-label={t.calibrationTitle}>
       <header className="cal-head">
         <h2>{t.calibrationTitle}</h2>
-        <select value={draft.id} onChange={(e) => switchProfile(e.target.value)} aria-label={t.instrument}>
-          {store.profiles.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} aria-label={t.profileName} />
-        <div className="group">
-          <button
-            onClick={() => {
-              const id = store.duplicateProfile(draft.id)
-              store.setActiveProfile(id)
-              setDraft(structuredClone(useStore.getState().profiles.find((p) => p.id === id)!))
-            }}
-          >
-            {t.duplicate}
-          </button>
-          <button onClick={() => setDraft(factoryCalibration(draft))}>{t.resetFactory}</button>
-          {!isFactoryId(draft.id) && (
-            <button
-              onClick={() => {
-                store.deleteProfile(draft.id)
-                onClose()
-              }}
-            >
-              {t.deleteProfile}
-            </button>
+        <div className="group cal-profile">
+          {renaming ? (
+            <>
+              <input
+                autoFocus
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && setRenaming(false)}
+                aria-label={t.profileName}
+              />
+              <button className="icon-only" onClick={() => setRenaming(false)} aria-label={t.done} data-tip={t.done} data-tip-pos="bottom">
+                <Check size={18} />
+              </button>
+            </>
+          ) : (
+            <>
+              <select value={draft.id} onChange={(e) => switchProfile(e.target.value)} aria-label={t.instrument}>
+                {store.profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {/* The draft's name, so a rename shows before saving. */}
+                    {p.id === draft.id ? draft.name : p.name}
+                  </option>
+                ))}
+              </select>
+              <button className="icon-only" onClick={() => setRenaming(true)} aria-label={t.profileName} data-tip={t.profileName} data-tip-pos="bottom">
+                <Pencil size={16} />
+              </button>
+            </>
           )}
         </div>
         <button className="ghost close icon-only" onClick={onClose} aria-label={t.close}>
@@ -98,6 +100,7 @@ export function Calibration({ onClose }: { onClose: () => void }) {
 
       <div className="cal-body">
         {step === 'range' ? (
+          <div className="cal-range-layout">
           <section className="cal-range">
             <p>{t.rangeIntro(t.switchLabels[draft.switch])}</p>
             {(['low', 'high'] as const).map((edge) => (
@@ -128,6 +131,18 @@ export function Calibration({ onClose }: { onClose: () => void }) {
             </div>
             <p className="muted small">{t.comfortHint}</p>
           </section>
+            {/* The range is a stretch of the stem: show it, with the comfortable part lit. */}
+            <div className="cal-range-stem" aria-hidden="true">
+              <StemEditor
+                range={range}
+                anchors={draft.anchors}
+                naming={store.naming}
+                liveNote={mic.reading ? Math.round(mic.reading.midi) : null}
+                readOnly
+                highlight={{ from: 0, to: Math.min(range.high - range.low, draft.comfortSpan) }}
+              />
+            </div>
+          </div>
         ) : (
           <section className="cal-positions">
             <StemEditor
@@ -167,6 +182,47 @@ export function Calibration({ onClose }: { onClose: () => void }) {
       </div>
 
       <footer className="cal-foot">
+        {/* Profile-wide actions, out of the way of the calibration itself. */}
+        <details className="menu">
+          <summary>
+            {t.profileMenu} <ChevronUp size={16} />
+          </summary>
+          <div className="menu-list" role="menu">
+            <button
+              role="menuitem"
+              onClick={(e) => {
+                const id = store.duplicateProfile(draft.id)
+                store.setActiveProfile(id)
+                setDraft(structuredClone(useStore.getState().profiles.find((p) => p.id === id)!))
+                e.currentTarget.closest('details')?.removeAttribute('open')
+              }}
+            >
+              {t.duplicate}
+            </button>
+            <button
+              role="menuitem"
+              onClick={(e) => {
+                setDraft(factoryCalibration(draft))
+                e.currentTarget.closest('details')?.removeAttribute('open')
+              }}
+            >
+              {t.resetFactory}
+            </button>
+            {!isFactoryId(draft.id) && (
+              <button
+                role="menuitem"
+                className="danger"
+                onClick={() => {
+                  store.deleteProfile(draft.id)
+                  onClose()
+                }}
+              >
+                {t.deleteProfile}
+              </button>
+            )}
+          </div>
+        </details>
+        <span className="spacer" />
         <button onClick={onClose}>{t.cancel}</button>
         <button className="primary" onClick={save}>
           {t.save}
