@@ -15,6 +15,7 @@ import { SettingsPanel } from './ui/SettingsPanel'
 import { CountInOverlay } from './ui/CountInOverlay'
 import { PracticeHud, PracticeResult } from './ui/PracticeHud'
 import { RailwayView } from './ui/RailwayView'
+import { RotateHint } from './ui/RotateHint'
 import { TrackPicker } from './ui/TrackPicker'
 
 export default function App() {
@@ -138,6 +139,7 @@ export default function App() {
           <RailwayView />
           <CountInOverlay />
           <PracticeHud />
+          <RotateHint />
         </main>
         <SettingsPanel
           onCalibrate={() => {
