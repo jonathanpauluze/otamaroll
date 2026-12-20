@@ -144,6 +144,9 @@ const ptBR = {
     'As melodias da lista são de domínio público, escritas para o app. As músicas que você abre (MIDI ou JSON) ou cria no editor ficam só no seu navegador; os direitos delas continuam com os autores, e cabe a você ter permissão para usá-las.',
   aboutPrivacyTitle: 'Microfone e dados',
   aboutPrivacy: 'O som do microfone é analisado no próprio aparelho e não é gravado nem enviado. Ajustes, perfis e a última música ficam guardados no navegador.',
+  aboutAiTitle: 'Feito com ajuda de IA',
+  aboutAi:
+    'O Otamaroll é desenvolvido com auxílio de inteligência artificial (Claude, da Anthropic). Boa parte do código e dos textos foi escrita com ela; as ideias, as decisões e os testes são de uma pessoa, que revisa cada mudança.',
   aboutSoftwareTitle: 'Software livre usado',
   aboutCopyright: (year: number) => `© ${year} Otamaroll. Todos os direitos reservados.`,
   rotateHint: 'Com o celular em pé, o talo fica maior.',
@@ -312,6 +315,9 @@ const en: Dict = {
     'The melodies in the list are in the public domain, written out for the app. Songs you open (MIDI or JSON) or create in the editor stay in your browser; their rights remain with their authors, and it is up to you to have permission to use them.',
   aboutPrivacyTitle: 'Microphone and data',
   aboutPrivacy: 'Microphone sound is analysed on your device and is never recorded or sent anywhere. Settings, profiles and the last song are stored in your browser.',
+  aboutAiTitle: 'Made with AI assistance',
+  aboutAi:
+    'Otamaroll is built with the help of artificial intelligence (Claude, by Anthropic). Much of the code and text was written with it; the ideas, decisions and testing are a person\'s, who reviews every change.',
   aboutSoftwareTitle: 'Open-source software used',
   aboutCopyright: (year: number) => `© ${year} Otamaroll. All rights reserved.`,
   rotateHint: 'Hold the phone upright for a taller stem.',

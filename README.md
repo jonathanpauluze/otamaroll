@@ -74,6 +74,7 @@ Otamaroll is an independent, unofficial project. It is not affiliated with Maywa
 
 - **Songs:** the built-in melodies (`src/core/songs.ts`) are public-domain tunes written out for the app. Songs users open (MIDI/JSON) or create stay in their browser; their rights remain with their authors.
 - **Privacy:** microphone audio is analysed on the device and never recorded or sent. Settings, profiles and the last song live in the browser's storage.
+- **AI assistance:** Otamaroll is built with the help of AI (Claude, by Anthropic). Much of the code and text was written with it; the ideas, decisions and testing are a person's, who reviews every change.
 - **Third-party software:** React, PixiJS, Tone.js, @tonejs/midi, pitchy and Zustand (MIT), Lucide icons (ISC).
 - The same information is shown in the app under Settings → About Otamaroll.
 

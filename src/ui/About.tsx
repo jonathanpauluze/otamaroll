@@ -39,6 +39,9 @@ export function About({ onClose }: { onClose: () => void }) {
         <h3>{t.aboutPrivacyTitle}</h3>
         <p>{t.aboutPrivacy}</p>
 
+        <h3>{t.aboutAiTitle}</h3>
+        <p>{t.aboutAi}</p>
+
         <h3>{t.aboutSoftwareTitle}</h3>
         <ul className="about-libs">
           {LIBS.map(([name, licence, url]) => (
