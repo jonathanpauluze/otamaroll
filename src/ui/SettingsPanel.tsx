@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Monitor, Moon, Play, Sun, Volume2, VolumeX, X } from 'lucide-react'
+import { Info, Monitor, Moon, Play, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import { LANGS, type LangPref } from '../i18n'
 import { player } from '../audio/player'
 import { noteNameWithOctave } from '../core/pitch'
@@ -21,7 +21,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * Settings, grouped by topic. A side panel on wide screens (it pushes the railway,
  * so changes are visible right away) and a bottom sheet on phones.
  */
-export function SettingsPanel({ onCalibrate }: { onCalibrate: () => void }) {
+export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => void; onAbout: () => void }) {
   const s = useStore()
   const profile = activeProfile(s)
   const close = () => s.setSettingsOpen(false)
@@ -195,6 +195,9 @@ export function SettingsPanel({ onCalibrate }: { onCalibrate: () => void }) {
         </Section>
 
         <p className="muted small shortcuts only-wide">{t.shortcuts}</p>
+        <button className="ghost about-link" onClick={onAbout}>
+          <Info size={16} /> {t.about}
+        </button>
       </aside>
     </>
   )

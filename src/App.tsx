@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, FolderOpen, Pencil, X } from 'lucide-react'
 import { SongList } from './ui/SongList'
+import { About } from './ui/About'
 import { LogoLockup, LogoMark } from './ui/Logo'
 import { player } from './audio/player'
 import { parseMidi, trackToChart, type ParsedMidi } from './core/midiImport'
@@ -23,6 +24,7 @@ export default function App() {
   const [parsed, setParsed] = useState<ParsedMidi | null>(null)
   const [calibrating, setCalibrating] = useState(false)
   const [songsOpen, setSongsOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const artist = useStore((s) => s.chart.artist)
   const title = useStore((s) => s.chart.title)
   const notice = useStore((s) => s.notice)
@@ -150,6 +152,10 @@ export default function App() {
             if (isCompact()) st.setSettingsOpen(false)
             setCalibrating(true)
           }}
+          onAbout={() => {
+            if (isCompact()) useStore.getState().setSettingsOpen(false)
+            setAboutOpen(true)
+          }}
         />
       </div>
 
@@ -158,6 +164,7 @@ export default function App() {
       <PracticeResult />
       {calibrating && <Calibration onClose={() => setCalibrating(false)} />}
       {songsOpen && <SongList onClose={() => setSongsOpen(false)} />}
+      {aboutOpen && <About onClose={() => setAboutOpen(false)} />}
       {parsed && <TrackPicker parsed={parsed} onPick={(i) => pick(parsed, i)} onCancel={() => setParsed(null)} />}
     </div>
   )

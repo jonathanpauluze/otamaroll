@@ -68,6 +68,15 @@ npm run dev:https   # self-signed certificate: accept the browser warning once
 - "Songs" replaces the Demo button: a list of simple public-domain melodies (Ode to Joy, Twinkle Twinkle Little Star, Mary Had a Little Lamb, Frère Jacques, Happy Birthday, London Bridge, Old MacDonald, Jingle Bells, Silent Night), written in `src/core/songs.ts`
 - Layout review: song title as the song picker, labelled mic button, narrower stem on phones, single top bar in landscape, editor text labels and row highlight, reworked calibration screen, faint guide lines for the rest of the stem
 
+## Legal
+
+Otamaroll is an independent, unofficial project. It is not affiliated with Maywa Denki or CUBE Co., Ltd., nor sponsored or endorsed by them. Otamatone is a trademark of its owners; the name is used only to say which instrument the app works with.
+
+- **Songs:** the built-in melodies (`src/core/songs.ts`) are public-domain tunes written out for the app. Songs users open (MIDI/JSON) or create stay in their browser; their rights remain with their authors.
+- **Privacy:** microphone audio is analysed on the device and never recorded or sent. Settings, profiles and the last song live in the browser's storage.
+- **Third-party software:** React, PixiJS, Tone.js, @tonejs/midi, pitchy and Zustand (MIT), Lucide icons (ISC).
+- The same information is shown in the app under Settings → About Otamaroll.
+
 ## Structure
 
 - `src/core`: internal format (`Chart`), MIDI import, pitches/colours, transposition, layouts, profiles and the string model (`stemModel.ts`)

@@ -1209,3 +1209,48 @@ button[aria-disabled='true'] > .mic-label {
   border: 1px solid var(--ok);
   vertical-align: baseline;
 }
+
+/* ---------- about ---------- */
+.modal.about {
+  width: min(520px, 100%);
+  line-height: 1.5;
+  font-size: 14px;
+}
+.about-logo {
+  display: block;
+  font-size: 22px;
+}
+.modal.about h3 {
+  margin: 18px 0 4px;
+  font-size: 14px;
+}
+.modal.about p {
+  margin: 0;
+}
+.modal.about > p:first-of-type {
+  margin-top: 12px;
+}
+.about-libs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 2px 16px;
+}
+.about-libs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.about-libs a {
+  color: var(--ink);
+}
+.modal.about .about-copy {
+  margin-top: 20px;
+}
+.settings-panel .about-link {
+  align-self: flex-start;
+  margin: 4px 0 8px -12px;
+  color: var(--muted);
+}
