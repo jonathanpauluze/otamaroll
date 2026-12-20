@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, Download, FilePlus2, Redo2, Trash2, Undo2 } from 'lucide-react'
+import { ChevronDown, Download, FilePlus2, Redo2, Trash2, Undo2, X } from 'lucide-react'
 import { blankChart, chartToJson, deleteNote, GRID_DIVS } from '../core/editor'
 import { t } from '../i18n'
 import { useStore } from '../state/store'
@@ -14,6 +14,7 @@ const TIME_SIGS: [number, number][] = [
   [12, 8],
 ]
 
+const HELP_KEY = 'otamaroll.editorHelpDismissed'
 const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 
 /** Editor toolbar: song details, grid, undo/redo, new and export. */
@@ -22,6 +23,7 @@ export function EditorBar() {
   const chart = s.chart
   // Phones: the song details fold away behind a button, leaving the editing tools.
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(() => localStorage.getItem(HELP_KEY) !== '1')
   function exportJson() {
     const blob = new Blob([chartToJson(chart)], { type: 'application/json' })
     const a = document.createElement('a')
@@ -74,7 +76,21 @@ export function EditorBar() {
           <Trash2 size={18} />
         </button>
       </div>
-      <p className="muted small editor-help">{touch ? t.editorHelpTouch : t.editorHelp}</p>
+      {helpOpen && (
+        <p className="muted small editor-help">
+          <span>{touch ? t.editorHelpTouch : t.editorHelp}</span>
+          <button
+            className="ghost icon-only"
+            aria-label={t.close}
+            onClick={() => {
+              localStorage.setItem(HELP_KEY, '1')
+              setHelpOpen(false)
+            }}
+          >
+            <X size={14} />
+          </button>
+        </p>
+      )}
     </div>
   )
 }

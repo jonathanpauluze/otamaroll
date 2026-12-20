@@ -117,7 +117,7 @@ export function Calibration({ onClose }: { onClose: () => void }) {
               {range.high - range.low} {t.semitones} · {draft.estimated ? t.estimated : t.measured}
             </p>
             <div className="field-row">
-              <span className="field-label">{t.comfort}</span>
+              <span className="field-label"><span className="swatch" aria-hidden="true" />{t.comfort}</span>
               <input
                 type="number"
                 min={5}

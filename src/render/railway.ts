@@ -230,6 +230,16 @@ export class Railway {
   private drawStaff(w: number) {
     const L = this.layout!
     const g = this.staff.clear()
+    // The rest of the stem stays faintly ruled, so the song's lines keep their place
+    // among all the natural notes, as on the real instrument.
+    if (!this.opts!.editing) {
+      const shown = new Set(L.lines.map((l) => l.midi))
+      for (let m = L.low; m <= L.high; m++) {
+        if (shown.has(m) || [1, 3, 6, 8, 10].includes(m % 12)) continue
+        const y = L.yFor(m)
+        g.moveTo(this.hitX, y).lineTo(w, y).stroke({ width: 1, color: this.pal.line, alpha: 0.14 })
+      }
+    }
     for (const line of L.lines) {
       const y = L.yFor(line.midi)
       g.moveTo(this.hitX, y).lineTo(w, y).stroke({ width: line.sharp ? 1 : 1.5, color: this.pal.line, alpha: line.sharp ? 0.3 : 0.55 })
@@ -255,7 +265,7 @@ export class Railway {
     // Wide: labels in their own column, dashes on the stem. Compact: the labels sit on
     // the stem itself (dashes only where a label is left out).
     const labelX = this.compact ? stemX + this.stemW / 2 : this.labelCol / 2
-    const maxR = this.compact ? (this.stemW - 8) / 2 - 1 : 13
+    const maxR = this.compact ? (this.stemW - 8) / 2 - 1 : 15
     const r = Math.max(6, Math.min(maxR, L.minGap * 0.45))
     if (this.opts!.editing) {
       this.drawEditorLabels(labelX)
