@@ -327,6 +327,19 @@ button.song-picker svg {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  /* Title and close stay put while the content scrolls: the head spans the
+     modal's padding so text slides under it, not beside it. */
+  position: sticky;
+  /* Sticky offsets count from inside the modal's 20px padding. */
+  top: -20px;
+  z-index: 1;
+  margin: -20px -20px 0;
+  padding: 20px 20px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid transparent;
+}
+.modal-head.stuck {
+  border-bottom-color: var(--line);
 }
 .modal-head h2 {
   margin: 0;

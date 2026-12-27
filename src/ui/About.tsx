@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { LogoLockup } from './Logo'
 import { t } from '../i18n'
+import { onModalScroll } from './modal'
 
 /** Libraries shipped in the app, with their licences (from each package.json). */
 const LIBS: [name: string, licence: string, url: string][] = [
@@ -19,7 +20,7 @@ const YEAR = new Date().getFullYear()
 export function About({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal about" role="dialog" aria-modal="true" aria-label={t.about} onClick={(e) => e.stopPropagation()}>
+      <div className="modal about" onScroll={onModalScroll} role="dialog" aria-modal="true" aria-label={t.about} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <span className="about-logo">
             <LogoLockup />

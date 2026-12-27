@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, FolderOpen, Pencil, X } from 'lucide-react'
+import { Check, ChevronDown, FolderOpen, Info, Pencil, X } from 'lucide-react'
 import { SongList } from './ui/SongList'
 import { About } from './ui/About'
 import { LogoLockup, LogoMark } from './ui/Logo'
@@ -8,7 +8,7 @@ import { parseMidi, trackToChart, type ParsedMidi } from './core/midiImport'
 import { parseChartJson } from './core/editor'
 import { editorKey } from './editor/editorInput'
 import { EditorBar } from './ui/EditorBar'
-import { t } from './i18n'
+import { getLang, t } from './i18n'
 import { isCompact, useStore } from './state/store'
 import { Calibration } from './ui/Calibration'
 import { Controls } from './ui/Controls'
@@ -24,7 +24,7 @@ export default function App() {
   const [parsed, setParsed] = useState<ParsedMidi | null>(null)
   const [calibrating, setCalibrating] = useState(false)
   const [songsOpen, setSongsOpen] = useState(false)
-  const [aboutOpen, setAboutOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useAboutHash()
   const artist = useStore((s) => s.chart.artist)
   const title = useStore((s) => s.chart.title)
   const notice = useStore((s) => s.notice)
@@ -113,6 +113,10 @@ export default function App() {
           <button className="tb" onClick={() => fileRef.current?.click()} aria-label={t.open} data-tip={t.openHint} data-tip-pos="bottom" data-tip-align="end">
             <FolderOpen size={18} /> <span className="tb-label">{t.open}</span>
           </button>
+          {/* On phones the link sits at the end of the settings sheet instead. */}
+          <button className="tb icon-only only-wide" onClick={() => setAboutOpen(true)} aria-label={t.about} aria-haspopup="dialog" data-tip={t.aboutTip} data-tip-pos="bottom" data-tip-align="end">
+            <Info size={18} />
+          </button>
         </div>
         <input
           ref={fileRef}
@@ -168,6 +172,27 @@ export default function App() {
       {parsed && <TrackPicker parsed={parsed} onPick={(i) => pick(parsed, i)} onCancel={() => setParsed(null)} />}
     </div>
   )
+}
+
+const ABOUT_HASHES = ['#sobre', '#about']
+const aboutInHash = () => ABOUT_HASHES.includes(window.location.hash.toLowerCase())
+
+/** The About dialog has its own address (#sobre / #about), so a link can open it. */
+function useAboutHash(): [boolean, (open: boolean) => void] {
+  const [open, setOpenState] = useState(aboutInHash)
+  useEffect(() => {
+    const onHash = () => setOpenState(aboutInHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  function setOpen(next: boolean) {
+    setOpenState(next)
+    const { pathname, search } = window.location
+    const hash = next ? (getLang() === 'pt-BR' ? '#sobre' : '#about') : ''
+    // replaceState: opening the dialog should not add a Back step.
+    if (next !== aboutInHash()) history.replaceState(history.state, '', pathname + search + hash)
+  }
+  return [open, setOpen]
 }
 
 function useKeyboardShortcuts() {

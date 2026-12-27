@@ -195,7 +195,7 @@ export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => voi
         </Section>
 
         <p className="muted small shortcuts only-wide">{t.shortcuts}</p>
-        <button className="ghost about-link" onClick={onAbout}>
+        <button className="ghost about-link only-short" onClick={onAbout}>
           <Info size={16} /> {t.about}
         </button>
       </aside>

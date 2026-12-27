@@ -135,6 +135,7 @@ const ptBR = {
   micShort: 'Ouvir',
   micShortOn: 'Ouvindo',
   about: 'Sobre o Otamaroll',
+  aboutTip: 'Sobre, aviso de marca e créditos',
   aboutIntro: 'Uma pista para tocar músicas no Otamatone: as notas chegam da direita e cada altura na tela é onde o dedo vai no braço.',
   aboutUnofficialTitle: 'Projeto não oficial',
   aboutUnofficial:
@@ -306,6 +307,7 @@ const en: Dict = {
   micShort: 'Listen',
   micShortOn: 'Listening',
   about: 'About Otamaroll',
+  aboutTip: 'About, trademark notice and credits',
   aboutIntro: 'A railway for playing songs on the Otamatone: notes come in from the right and every height on screen is where your finger goes on the stem.',
   aboutUnofficialTitle: 'Unofficial project',
   aboutUnofficial:

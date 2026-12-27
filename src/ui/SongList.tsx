@@ -5,6 +5,7 @@ import { noteRange } from '../core/transpose'
 import { getLang, t } from '../i18n'
 import { useStore } from '../state/store'
 import { formatTime } from './usePlayback'
+import { onModalScroll } from './modal'
 
 /** Built-in songs: pick one to load it. */
 export function SongList({ onClose }: { onClose: () => void }) {
@@ -14,7 +15,7 @@ export function SongList({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal songs" role="dialog" aria-modal="true" aria-label={t.songsTitle} onClick={(e) => e.stopPropagation()}>
+      <div className="modal songs" onScroll={onModalScroll} role="dialog" aria-modal="true" aria-label={t.songsTitle} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{t.songsTitle}</h2>
           <button className="ghost icon-only" onClick={onClose} aria-label={t.close}>
