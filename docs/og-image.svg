@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<!-- Source of public/og.png (link preview image). Render at 1200x630. -->
+<rect width="1200" height="630" fill="#17171a"/>
+<g transform="translate(56,28) scale(2.35)">
+  <g transform="translate(-1,11.5) scale(0.8)">
+    <rect x="28.5" y="5" width="7" height="27" fill="#ececee"/>
+    <rect x="28.5" y="12.5" width="7" height="2.6" fill="#d9534f"/>
+    <rect x="28.5" y="17" width="7" height="2.6" fill="#f3cd3f"/>
+    <rect x="28.5" y="21.5" width="7" height="2.6" fill="#52a8dd"/>
+    <path d="M28.5 7C28.5 3 30.5 1 34 1C38.5 1 41 4.8 45 6.3C48 7.4 50.5 6.6 52.5 4.6C53.6 3.6 54.9 4.4 54.3 5.8C52.3 11.4 47.6 14 43.4 13.4C39.8 12.9 37.6 10.2 35.5 10.2V11H28.5Z" fill="#ececee"/>
+    <circle cx="32" cy="44" r="16" fill="#1f1f23" stroke="#ececee" stroke-width="4"/>
+    <circle cx="26.5" cy="39.5" r="2.1" fill="#ececee"/>
+    <circle cx="37.5" cy="39.5" r="2.1" fill="#ececee"/>
+    <ellipse cx="32" cy="48" rx="5" ry="4.4" fill="#ececee"/>
+  </g>
+  <text x="38" y="59" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="40" letter-spacing="-0.6" fill="#ececee">tama<tspan font-weight="750">roll</tspan></text>
+</g>
+<text x="80" y="246" font-size="38" fill="#c9c9d0">Play along with songs on the Otamatone</text>
+<line x1="170" x2="1200" y1="330" y2="330" stroke="#4a4a52" stroke-width="2"/>
+<line x1="170" x2="1200" y1="398" y2="398" stroke="#4a4a52" stroke-width="2"/>
+<line x1="170" x2="1200" y1="460" y2="460" stroke="#4a4a52" stroke-width="2"/>
+<line x1="170" x2="1200" y1="492" y2="492" stroke="#4a4a52" stroke-width="2"/>
+<line x1="170" x2="1200" y1="548" y2="548" stroke="#4a4a52" stroke-width="2"/>
+<line x1="909" x2="909" y1="294" y2="584" stroke="#52525a" stroke-width="3"/>
+<rect x="80" y="286" width="72" height="306" rx="18" fill="#26262b" stroke="#3c3c43" stroke-width="2"/><rect x="92" y="298" width="48" height="282" rx="22" fill="#0c0c0e"/>
+<line x1="101" x2="131" y1="330" y2="330" stroke="#d9534f" stroke-width="4" stroke-dasharray="6 4"/>
+<line x1="101" x2="131" y1="398" y2="398" stroke="#eb9a3c" stroke-width="4" stroke-dasharray="6 4"/>
+<line x1="101" x2="131" y1="460" y2="460" stroke="#f3cd3f" stroke-width="4" stroke-dasharray="6 4"/>
+<line x1="101" x2="131" y1="492" y2="492" stroke="#6ab85a" stroke-width="4" stroke-dasharray="6 4"/>
+<line x1="101" x2="131" y1="548" y2="548" stroke="#52a8dd" stroke-width="4" stroke-dasharray="6 4"/>
+<circle cx="116" cy="460" r="15" fill="#f3cd3f" stroke="#fff" stroke-width="4"/>
+<rect x="164" y="290" width="6" height="298" rx="3" fill="#d6d6dc"/>
+<rect x="172" y="445" width="172" height="30" rx="15" fill="#f3cd3f"/><text x="187" y="467" font-size="20" font-weight="700" fill="#fff">E</text>
+<rect x="358" y="477" width="172" height="30" rx="15" fill="#6ab85a"/><text x="373" y="499" font-size="20" font-weight="700" fill="#fff">F</text>
+<rect x="544" y="533" width="172" height="30" rx="15" fill="#52a8dd"/><text x="559" y="555" font-size="20" font-weight="700" fill="#fff">G</text>
+<rect x="730" y="477" width="172" height="30" rx="15" fill="#6ab85a"/><text x="745" y="499" font-size="20" font-weight="700" fill="#fff">F</text>
+<rect x="916" y="383" width="172" height="30" rx="15" fill="#eb9a3c"/><text x="931" y="405" font-size="20" font-weight="700" fill="#fff">D</text>
+<rect x="1102" y="315" width="172" height="30" rx="15" fill="#d9534f"/><text x="1117" y="337" font-size="20" font-weight="700" fill="#fff">C</text>
+</svg>

@@ -1256,7 +1256,8 @@ button[aria-disabled='true'] > .mic-label {
   justify-content: space-between;
   gap: 8px;
 }
-.about-libs a {
+.about-libs a,
+.about-copy a {
   color: var(--ink);
 }
 .modal.about .about-copy {

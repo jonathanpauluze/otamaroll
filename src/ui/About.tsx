@@ -14,6 +14,7 @@ const LIBS: [name: string, licence: string, url: string][] = [
   ['Lucide', 'ISC', 'https://lucide.dev'],
 ]
 
+const SOURCE_URL = 'https://github.com/jonathanpauluze/otamaroll'
 const YEAR = new Date().getFullYear()
 
 /** What the app is, that it is unofficial, and whose rights are whose. */
@@ -53,7 +54,10 @@ export function About({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
 
-        <p className="muted small about-copy">{t.aboutCopyright(YEAR)}</p>
+        <p className="muted small about-copy">
+          {t.aboutCopyright(YEAR)}{' '}
+          <a href={SOURCE_URL} target="_blank" rel="noreferrer">{t.aboutSource}</a>
+        </p>
       </div>
     </div>
   )
