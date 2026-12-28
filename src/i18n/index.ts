@@ -149,7 +149,7 @@ const ptBR = {
   aboutAi:
     'O Otamaroll é desenvolvido com auxílio de inteligência artificial (Claude, da Anthropic). Boa parte do código e dos textos foi escrita com ela; as ideias, as decisões e os testes são de uma pessoa, que revisa cada mudança.',
   aboutSoftwareTitle: 'Software livre usado',
-  aboutCopyright: (year: number) => `© ${year} Otamaroll. Todos os direitos reservados.`,
+  aboutCopyright: (year: number) => `© ${year} Jonathan Pauluze. Código aberto, sob a licença MIT.`,
   rotateHint: 'Com o celular em pé, o talo fica maior.',
   waitMode: 'Esperar a nota',
   waitHint: 'A pista para em cada nota até você tocá-la',
@@ -321,7 +321,7 @@ const en: Dict = {
   aboutAi:
     'Otamaroll is built with the help of artificial intelligence (Claude, by Anthropic). Much of the code and text was written with it; the ideas, decisions and testing are a person\'s, who reviews every change.',
   aboutSoftwareTitle: 'Open-source software used',
-  aboutCopyright: (year: number) => `© ${year} Otamaroll. All rights reserved.`,
+  aboutCopyright: (year: number) => `© ${year} Jonathan Pauluze. Open source under the MIT License.`,
   rotateHint: 'Hold the phone upright for a taller stem.',
   waitMode: 'Wait for the note',
   waitHint: 'The railway stops at each note until you play it',

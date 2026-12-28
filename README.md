@@ -72,6 +72,7 @@ npm run dev:https   # self-signed certificate: accept the browser warning once
 
 Otamaroll is an independent, unofficial project. It is not affiliated with Maywa Denki or CUBE Co., Ltd., nor sponsored or endorsed by them. Otamatone is a trademark of its owners; the name is used only to say which instrument the app works with.
 
+- **License:** the code is open source under the [MIT License](LICENSE). It does not cover the Otamatone trademark, which belongs to its owners.
 - **Songs:** the built-in melodies (`src/core/songs.ts`) are public-domain tunes written out for the app. Songs users open (MIDI/JSON) or create stay in their browser; their rights remain with their authors.
 - **Privacy:** microphone audio is analysed on the device and never recorded or sent. Settings, profiles and the last song live in the browser's storage.
 - **AI assistance:** Otamaroll is built with the help of AI (Claude, by Anthropic). Much of the code and text was written with it; the ideas, decisions and testing are a person's, who reviews every change.
