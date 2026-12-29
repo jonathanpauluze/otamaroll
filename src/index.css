@@ -21,6 +21,7 @@
   --backdrop: rgba(20, 20, 25, 0.4);
   --shadow: rgba(0, 0, 0, 0.16);
   --hud-bg: rgba(255, 255, 255, 0.92);
+  --star: #e0a000;
   color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink);
@@ -48,6 +49,7 @@
   --ok-bg: #1f3524;
   --loop: rgba(120, 150, 255, 0.22);
   --backdrop: rgba(0, 0, 0, 0.55);
+  --star: #f5c84a;
   --shadow: rgba(0, 0, 0, 0.5);
   --hud-bg: rgba(31, 31, 35, 0.92);
   color-scheme: dark;
@@ -943,6 +945,157 @@ button.mic-on {
   margin: 4px 0;
   color: var(--accent);
 }
+.result-score {
+  font-size: 44px;
+  font-weight: 800;
+  margin: 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+.result-score small {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.result-best {
+  margin: 0 0 4px;
+  font-weight: 700;
+  color: var(--star);
+}
+.hud-combo {
+  font-weight: 800;
+  color: var(--star);
+}
+
+/* ---------- stars ---------- */
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: -2px;
+}
+.star {
+  color: var(--line-strong);
+}
+.star.on {
+  color: var(--star);
+}
+.result .stars {
+  gap: 8px;
+  margin: 10px 0 2px;
+}
+.star-slot {
+  position: relative;
+  display: inline-block;
+}
+.star-slot > * {
+  position: absolute;
+  inset: 0;
+}
+.star-fill {
+  animation: star-pop 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+.star-glow {
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--star) 0%, transparent 65%);
+  opacity: 0;
+  animation: star-glow 0.7s ease-out both;
+}
+@keyframes star-pop {
+  from {
+    transform: scale(0) rotate(-45deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes star-glow {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+@keyframes star-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .star-fill {
+    animation-name: star-fade;
+    animation-timing-function: ease;
+  }
+  .star-glow {
+    display: none;
+  }
+}
+.song-best {
+  margin-left: 8px;
+}
+
+/* ---------- voice review (result) ---------- */
+.review {
+  margin: 14px 0 12px;
+  text-align: left;
+}
+.review figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.review-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.review-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  margin-left: 6px;
+  border-top: 2px solid var(--ink);
+}
+.review-legend i.lg-miss {
+  height: 8px;
+  border: 1.5px solid var(--danger);
+  border-radius: 4px;
+}
+.review-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.review-scroll svg {
+  display: block;
+}
+.rv-miss {
+  stroke: var(--danger);
+  stroke-width: 1.5;
+}
+.rv-voice {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
 
 /* ---------- chart editor ---------- */
 .editor-bar {
@@ -1284,3 +1437,4 @@ button[aria-disabled='true'] > .mic-label {
   margin: 4px 0 8px -12px;
   color: var(--muted);
 }
+

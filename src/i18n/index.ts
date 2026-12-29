@@ -166,6 +166,19 @@ const ptBR = {
   resultLine: (h: number, n: number) => `${h} de ${n} notas`,
   bestStreak: 'Maior sequência',
   playAgain: 'Tocar de novo',
+  scoring: 'Pontuação',
+  pointsOn: 'Com pontos',
+  pointsOff: 'Sem pontos',
+  pointsHint: 'Pontos, de 1 a 3 estrelas e recorde no fim de cada música',
+  pts: 'pts',
+  newBest: 'Novo recorde!',
+  bestScore: 'Recorde',
+  starsLabel: (n: number) => `${n} de 3 estrelas`,
+  noPointsInWait: 'No modo “Esperar a nota” não há pontos.',
+  notCounted: 'Para valer recorde, toque a música desde o início.',
+  review: 'Como você tocou',
+  reviewVoice: 'sua voz',
+  reviewMiss: 'erro',
   listening: 'ouvindo…',
   shortcuts: 'Espaço: tocar/pausar · ←/→: voltar/avançar · A/B: loop · Esc: limpar loop',
 }
@@ -339,6 +352,19 @@ const en: Dict = {
   resultLine: (h: number, n: number) => `${h} of ${n} notes`,
   bestStreak: 'Best streak',
   playAgain: 'Play again',
+  scoring: 'Scoring',
+  pointsOn: 'With points',
+  pointsOff: 'No points',
+  pointsHint: 'Points, 1 to 3 stars and a best score at the end of each song',
+  pts: 'pts',
+  newBest: 'New best!',
+  bestScore: 'Best',
+  starsLabel: (n: number) => `${n} of 3 stars`,
+  noPointsInWait: 'There are no points in “Wait for the note” mode.',
+  notCounted: 'Play the song from the start for it to count as a best.',
+  review: 'How you played',
+  reviewVoice: 'your voice',
+  reviewMiss: 'miss',
   listening: 'listening…',
   shortcuts: 'Space: play/pause · ←/→: back/forward · A/B: loop · Esc: clear loop',
 }
@@ -381,3 +407,6 @@ export const getLang = () => currentLang
 
 /** Current strings. A proxy, so modules can keep importing `t` and see the active language. */
 export const t: Dict = new Proxy({} as Dict, { get: (_, key) => current[key as keyof Dict] })
+
+/** A number in the app's language (4.236 in Portuguese, 4,236 in English). */
+export const formatNumber = (n: number) => n.toLocaleString(getLang())

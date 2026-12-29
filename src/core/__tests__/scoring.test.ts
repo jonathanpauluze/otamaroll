@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Scorer, pitchDistance, pitchMatches, DEFAULT_SCORE_SETTINGS as S } from '../scoring'
+import { COMBO_STEP, MAX_MULTIPLIER, Scorer, hitPoints, multiplierFor, pitchDistance, pitchMatches, starsFor, DEFAULT_SCORE_SETTINGS as S } from '../scoring'
 
 const notes = [
   { midi: 64, time: 1, duration: 0.5 },
@@ -90,5 +90,57 @@ describe('Scorer', () => {
     expect(s.status.slice(0, 2)).toEqual(['miss', 'miss'])
     s.resetFrom(1.9)
     expect(s.status.slice(0, 2)).toEqual(['miss', 'pending'])
+  })
+})
+
+describe('points and stars', () => {
+  it('pays more for a hit closer to the note', () => {
+    expect(hitPoints(0, 40)).toBe(100)
+    expect(hitPoints(20, 40)).toBe(75)
+    expect(hitPoints(40, 40)).toBe(50)
+  })
+
+  it('scores hits by accuracy and leaves misses at zero', () => {
+    const s = new Scorer(notes)
+    feed(s, 0.95, 1.2, 64) // dead on
+    feed(s, 1.95, 2.2, 67.2) // 20 cents off
+    feed(s, 2.5, 3.5, null)
+    expect(s.points).toEqual([100, 75, 0])
+    expect(s.stats().score).toBe(175)
+  })
+
+  it('multiplies points every COMBO_STEP hits in a row, up to the max', () => {
+    expect(multiplierFor(0)).toBe(1)
+    expect(multiplierFor(COMBO_STEP)).toBe(2)
+    expect(multiplierFor(COMBO_STEP * 10)).toBe(MAX_MULTIPLIER)
+    const many = Array.from({ length: COMBO_STEP + 1 }, (_, i) => ({ midi: 60, time: i, duration: 0.5 }))
+    const s = new Scorer(many)
+    for (let i = 0; i <= COMBO_STEP; i++) feed(s, i, i + 0.2, 60)
+    expect(s.points[COMBO_STEP - 1]).toBe(100)
+    expect(s.points[COMBO_STEP]).toBe(200)
+  })
+
+  it('clears points when a part is played again', () => {
+    const s = new Scorer(notes)
+    feed(s, 0.95, 1.2, 64)
+    s.resetFrom(0)
+    expect(s.stats().score).toBe(0)
+  })
+
+  it('gives stars at 50, 75 and 90 percent', () => {
+    expect([0, 49, 50, 74, 75, 89, 90, 100].map(starsFor)).toEqual([0, 0, 1, 1, 2, 2, 3, 3])
+  })
+})
+
+describe('new attempt', () => {
+  it('starts the best streak over when played from the top', () => {
+    const s = new Scorer(notes)
+    feed(s, 0.95, 1.2, 64)
+    feed(s, 1.95, 2.2, 67)
+    expect(s.stats().bestStreak).toBe(2)
+    s.resetFrom(1.5) // seek back mid-song: keeps the best
+    expect(s.stats().bestStreak).toBe(2)
+    s.resetFrom(0)
+    expect(s.stats().bestStreak).toBe(0)
   })
 })

@@ -152,6 +152,13 @@ export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => voi
               </button>
             </div>
           </div>
+          <div className="field">
+            <span>{t.scoring}</span>
+            <div className="group" title={t.pointsHint}>
+              <button className={s.points ? 'on' : ''} onClick={() => s.setMicSettings({ points: true })}>{t.pointsOn}</button>
+              <button className={!s.points ? 'on' : ''} onClick={() => s.setMicSettings({ points: false })}>{t.pointsOff}</button>
+            </div>
+          </div>
           <label className="field">
             <span>
               {t.tolerance} <b>±{s.toleranceCents}¢</b>
