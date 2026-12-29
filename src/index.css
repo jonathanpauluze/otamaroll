@@ -1208,7 +1208,23 @@ button[aria-disabled='true'] > .mic-label {
   .seek input[type='range'] {
     height: 40px;
     margin: 0;
-    min-width: 60px;
+    min-width: 0;
+  }
+}
+/* Narrow phones (Z Flip, mini): tighter buttons so the seek bar keeps its room. */
+@media (max-width: 400px) {
+  .row.transport {
+    gap: 4px;
+  }
+  .controls button.icon {
+    width: 40px;
+    height: 40px;
+  }
+  .tempo-pick {
+    width: 48px;
+  }
+  .transport .time {
+    min-width: 0;
   }
 }
 
