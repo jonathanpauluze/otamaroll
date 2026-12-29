@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Info, Monitor, Moon, Play, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import { LANGS, type LangPref } from '../i18n'
 import { player } from '../audio/player'
+import { Switch } from './Switch'
 import { noteNameWithOctave } from '../core/pitch'
 import { isCalibrated, type SwitchPos } from '../core/profile'
 import { t } from '../i18n'
@@ -94,12 +95,7 @@ export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => voi
               <button onClick={s.clearLoop} title={t.loopClear} aria-label={t.loopClear}><X size={16} /></button>
             </div>
           </div>
-          <div className="field">
-            <span>{t.countIn}</span>
-            <div className="group">
-              <button className={s.countIn ? 'on' : ''} onClick={() => s.setCountIn(!s.countIn)}>{s.countIn ? '1·2·3·4' : 'off'}</button>
-            </div>
-          </div>
+          <Switch checked={s.countIn} onChange={s.setCountIn} label={t.countIn} />
           <div className="field">
             <span>
               {t.transpose} <b>{s.transpose > 0 ? `+${s.transpose}` : s.transpose}</b>
@@ -131,9 +127,22 @@ export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => voi
           <div className="field">
             <span>{t.timbre}</span>
             <div className="group">
-              <button className={s.guideTimbre === 'otamatone' ? 'on' : ''} onClick={() => s.setGuideTimbre('otamatone')}>{t.timbreOtamatone}</button>
-              <button className={s.guideTimbre === 'simple' ? 'on' : ''} onClick={() => s.setGuideTimbre('simple')}>{t.timbreSimple}</button>
-              <button onClick={() => void player.previewPhrase()} title={t.testSoundHint}><Play size={15} /> {t.testSound}</button>
+              {(['otamatone', 'simple'] as const).map((tb) => (
+                <button
+                  key={tb}
+                  className={!s.guideMuted && s.guideTimbre === tb ? 'on' : ''}
+                  onClick={() => {
+                    s.setGuideTimbre(tb)
+                    if (s.guideMuted) s.setGuide(s.guideVolume, false)
+                  }}
+                >
+                  {tb === 'otamatone' ? t.timbreOtamatone : t.timbreSimple}
+                </button>
+              ))}
+              <button className={s.guideMuted ? 'on' : ''} onClick={() => s.setGuide(s.guideVolume, true)}>{t.timbreNone}</button>
+            </div>
+            <div className="group">
+              <button onClick={() => void player.previewPhrase()} title={t.testSoundHint} disabled={s.guideMuted}><Play size={15} /> {t.testSound}</button>
             </div>
           </div>
         </Section>
