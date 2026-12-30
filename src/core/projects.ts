@@ -18,3 +18,9 @@ export function saveProject(chart: Chart, current: string | null, storage: Pick<
   storage.setItem(key, JSON.stringify([project, ...readProjects(storage).filter(p => p.id !== id)]))
   return id
 }
+
+export function deleteProject(id: string, storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
+  const remaining = readProjects(storage).filter(project => project.id !== id)
+  storage.setItem(key, JSON.stringify(remaining))
+  return remaining
+}

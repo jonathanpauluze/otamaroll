@@ -1,6 +1,6 @@
-import { readProjects } from '../core/projects'
+import { deleteProject, readProjects } from '../core/projects'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowRight, Files, FolderOpen, Headphones, Pencil, Square, FilePlus2 } from 'lucide-react'
+import { ArrowRight, Files, FolderOpen, Headphones, Pencil, Square, FilePlus2, X } from 'lucide-react'
 import { describeSong, readLibrary, supportedSong, type LibrarySong } from '../core/library'
 import { noteColor, noteNameWithOctave } from '../core/pitch'
 import { loadRecords, songKey } from '../core/records'
@@ -53,7 +53,7 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
   const marked = useStore(s => s.loopA !== null)
   const resume = practised || position > 0 || !!bestScore || custom || marked
   const projectId = useStore(s => s.projectId)
-  const [projects] = useState(() => {
+  const [projects, setProjects] = useState(() => {
     try { return readProjects() } catch { return null }
   })
   type Source = 'builtin' | 'files' | 'projects'
@@ -102,6 +102,17 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
     }
   }
 
+  function removeProject(id: string, title: string) {
+    if (!confirm(t.deleteProjectConfirm(title))) return
+    try {
+      setProjects(deleteProject(id))
+    } catch {
+      alert(t.deleteProjectFailed)
+      return
+    }
+    if (id === projectId) loadChart(builtin[0].chart)
+  }
+
   function switchList(next: Source) {
     preview.stop()
     setSource(next)
@@ -140,6 +151,8 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
           <p className="muted small">{!projects ? t.projectsFailed : projects.length ? t.projectHint : t.emptyProjects}</p>
           <ul className="song-list projects">
             {projects?.map(({ id, chart, updated }) => {
+              const title = chart.title.trim() || t.untitled
+              const deleteLabel = t.deleteProject + ' · ' + title
               function open(edit: boolean) {
                 if (id !== projectId || JSON.stringify(chart) !== JSON.stringify(saved)) loadChart(chart, null, id)
                 if (edit) useStore.getState().setEditing(true)
@@ -154,7 +167,11 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
                       <span className="song-meta muted">{new Date(updated).toLocaleString(lang)} · {chart.bpm} BPM</span>
                     </span>
                   </button>
-                  <button aria-label={t.edit + ' · ' + (chart.title || t.untitled)} onClick={() => open(true)}><Pencil size={16} />{t.edit}</button>
+                  <button aria-label={t.edit + ' · ' + title} onClick={() => open(true)}><Pencil size={16} />{t.edit}</button>
+                  <button className="ghost icon-only delete-project" title={deleteLabel} aria-label={deleteLabel}
+                    onClick={() => removeProject(id, title)}>
+                    <X size={18} />
+                  </button>
                 </li>
               )
             })}
