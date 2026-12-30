@@ -323,6 +323,20 @@ button.tempo-pick {
   margin: 0 0 4px;
   font-size: 18px;
 }
+dialog.confirmation {
+  width: min(400px, calc(100% - 32px));
+  padding: 0;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.confirmation::backdrop { background: var(--backdrop) }
+.confirmation > div { padding: 22px }
+.confirmation p { margin: 10px 0 20px; line-height: 1.5; overflow-wrap: anywhere }
+.confirmation [role=alert] { color: var(--danger) }
+.confirmation-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap }
+.confirmation-actions button { min-height: 44px }
+.confirm-delete { background: var(--danger); color: var(--panel); border-color: transparent }
+.confirm-delete:hover { filter: brightness(0.92) }
 .modal-head {
   display: flex;
   align-items: center;

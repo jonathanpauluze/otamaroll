@@ -1,6 +1,6 @@
 import { deleteProject, readProjects } from '../core/projects'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowRight, Files, FolderOpen, Headphones, Pencil, Square, FilePlus2, X } from 'lucide-react'
+import { ArrowRight, Files, FolderOpen, Headphones, Pencil, Square, FilePlus2, Trash2 } from 'lucide-react'
 import { describeSong, readLibrary, supportedSong, type LibrarySong } from '../core/library'
 import { noteColor, noteNameWithOctave } from '../core/pitch'
 import { loadRecords, songKey } from '../core/records'
@@ -10,6 +10,7 @@ import { useStore } from '../state/store'
 import { formatTime } from './usePlayback'
 import { useSongPreview } from './useSongPreview'
 import { player } from '../audio/player'
+import { ConfirmationDialog } from './ConfirmationDialog'
 import { Stars } from './Stars'
 
 function Melody({ chart }: { chart: LibrarySong['chart'] }) {
@@ -53,6 +54,7 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
   const marked = useStore(s => s.loopA !== null)
   const resume = practised || position > 0 || !!bestScore || custom || marked
   const projectId = useStore(s => s.projectId)
+  const [pending, setPending] = useState<{ id: string; title: string; failed?: boolean } | null>(null)
   const [projects, setProjects] = useState(() => {
     try { return readProjects() } catch { return null }
   })
@@ -102,14 +104,16 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
     }
   }
 
-  function removeProject(id: string, title: string) {
-    if (!confirm(t.deleteProjectConfirm(title))) return
+  function removeProject() {
+    if (!pending) return
+    const { id } = pending
     try {
       setProjects(deleteProject(id))
     } catch {
-      alert(t.deleteProjectFailed)
+      setPending({ ...pending, failed: true })
       return
     }
+    setPending(null)
     if (id === projectId) loadChart(builtin[0].chart)
   }
 
@@ -169,8 +173,8 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
                   </button>
                   <button aria-label={t.edit + ' · ' + title} onClick={() => open(true)}><Pencil size={16} />{t.edit}</button>
                   <button className="ghost icon-only delete-project" title={deleteLabel} aria-label={deleteLabel}
-                    onClick={() => removeProject(id, title)}>
-                    <X size={18} />
+                    onClick={() => setPending({ id, title })}>
+                    <Trash2 size={18} />
                   </button>
                 </li>
               )
@@ -228,6 +232,16 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
         </ul>
         {matches.length > limit && <button onClick={() => setLimit(limit + 50)}>{t.moreSongs} ({matches.length - limit})</button>}
       </div>
+      {pending && (
+        <ConfirmationDialog
+          title={t.deleteProject}
+          message={t.deleteProjectConfirm(pending.title)}
+          confirmLabel={t.deleteAction}
+          error={pending.failed ? t.deleteProjectFailed : undefined}
+          onCancel={() => setPending(null)}
+          onConfirm={removeProject}
+        />
+      )}
     </main>
   )
 }
