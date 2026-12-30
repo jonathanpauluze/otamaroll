@@ -1,7 +1,7 @@
 import { Application, BitmapText, Container, Graphics } from 'pixi.js'
 import { midiAtY, mirrorLayout, type PitchLayout } from '../core/layout'
 import { gridStep, type GridDiv } from '../core/editor'
-import { noteColor, noteName, noteNameWithOctave, type NamingStyle } from '../core/pitch'
+import { pitchClass, noteColor, noteName, noteNameWithOctave, type NamingStyle } from '../core/pitch'
 import type { Anchor } from '../core/profile'
 import { pitchDistance, type NoteStatus } from '../core/scoring'
 import { noteRange, type Range } from '../core/transpose'
@@ -10,6 +10,7 @@ import type { Chart } from '../core/types'
 export interface RailwayOptions {
   chart: Chart
   transpose: number
+  highContrast: boolean
   naming: NamingStyle
   zoom: number
   loop: { a: number | null; b: number | null }
@@ -58,6 +59,17 @@ const PALETTES = {
 type Palette = (typeof PALETTES)['light']
 
 const OUT_OF_RANGE = 0xd12f2f
+// Pick the higher-contrast ink once per pitch, including the darker sharps.
+const noteInks = Array.from({ length: 12 }, (_, pc) => {
+  const color = noteColor(pc)
+  const linear = (shift: number) => {
+    const c = ((color >> shift) & 255) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  const luminance = 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+  return (luminance + 0.05) ** 2 > 0.05 * 1.05 ? 0x000000 : 0xffffff
+})
+
 const HIT = 0x2e9d4f
 const STEM_W = 46
 const LABEL_COL = 44
@@ -78,6 +90,7 @@ const darker = (c: number, f = 0.78) =>
 const REBUILD_KEYS: (keyof RailwayOptions)[] = [
   'chart',
   'transpose',
+  'highContrast',
   'naming',
   'zoom',
   'hideUnused',
@@ -238,6 +251,10 @@ export class Railway {
     this.buildNotes()
   }
 
+  private noteInk(midi: number) {
+    return this.opts!.highContrast ? noteInks[pitchClass(midi)] : 0xffffff
+  }
+
   private drawStaff(w: number) {
     const L = this.layout!
     const g = this.staff.clear()
@@ -248,7 +265,7 @@ export class Railway {
       for (let m = L.low; m <= L.high; m++) {
         if (shown.has(m) || [1, 3, 6, 8, 10].includes(m % 12)) continue
         const y = L.yFor(m)
-        g.moveTo(this.hitX, y).lineTo(w, y).stroke({ width: 1, color: this.pal.line, alpha: 0.14 })
+        g.moveTo(this.hitX, y).lineTo(w, y).stroke({ width: 1, color: this.pal.line, alpha: this.opts!.highContrast ? 0.085 : 0.14 })
       }
     }
     for (const line of L.lines) {
@@ -317,7 +334,7 @@ export class Railway {
       const text = noteName(line.midi, naming)
       const label = new BitmapText({
         text,
-        style: { fontFamily: FONT, fontSize: Math.max(7, Math.round(r * (text.length > 2 ? 0.75 : text.length > 1 ? 0.95 : 1.15))), fill: 0xffffff, fontWeight: 'bold' },
+        style: { fontFamily: FONT, fontSize: Math.max(7, Math.round(r * (text.length > 2 ? 0.75 : text.length > 1 ? 0.95 : 1.15))), fill: this.noteInk(line.midi), fontWeight: 'bold' },
       })
       label.anchor.set(0.5)
       label.position.set(labelX, y)
@@ -377,11 +394,11 @@ export class Railway {
 
   private buildNotes() {
     const L = this.layout!
-    const { chart, transpose, naming, zoom } = this.opts!
+    const { chart, transpose, naming, zoom, highContrast, editing } = this.opts!
     this.notesLayer.removeChildren().forEach((c) => c.destroy({ children: true }))
     this.sprites = []
     const pillH = L.pillH
-    const fontSize = Math.round(pillH * 0.62)
+    const fontSize = Math.round(pillH * (highContrast && !editing ? 0.69 : 0.62))
 
     for (const n of chart.notes) {
       const midi = n.midi + transpose
@@ -390,24 +407,33 @@ export class Railway {
       // The editor shows true lengths (a small gap keeps neighbours apart).
       const width = this.opts!.editing ? Math.max(6, n.duration * zoom - 2) : Math.max(pillH, n.duration * zoom)
       const view = new Container()
+      const radius = highContrast ? Math.min(width / 2, pillH * 0.39) : pillH / 2
       const pill = new Graphics()
-        .roundRect(0, -pillH / 2, width, pillH, pillH / 2)
+        .roundRect(0, -pillH / 2, width, pillH, radius)
         .fill({ color })
-        .stroke({ width: ok ? 2 : 3, color: ok ? darker(color) : OUT_OF_RANGE, alignment: 1 })
+        .stroke({ width: ok ? (highContrast ? 1 : 2) : 3, color: ok ? darker(color) : OUT_OF_RANGE, alignment: 1 })
+      // Recess the lower edge inside the original bounds to preserve timing.
+      if (highContrast && ok && !editing) {
+        pill.moveTo(radius, pillH / 2 - 1).lineTo(width - radius, pillH / 2 - 1)
+          .stroke({ width: 2, color: 0x000000, alpha: 0.14, cap: 'round' })
+      }
       const label = new BitmapText({
         text: noteName(midi, naming),
-        style: { fontFamily: FONT, fontSize, fill: 0xffffff, fontWeight: 'bold' },
+        style: { fontFamily: FONT, fontSize, fill: this.noteInk(midi), fontWeight: 'bold' },
       })
-      label.anchor.set(width <= pillH ? 0.5 : 0, 0.5)
-      label.position.set(width <= pillH ? width / 2 : pillH * 0.38, 0)
+      const inset = pillH * (highContrast ? 0.34 : 0.38)
+      const centered = highContrast ? width < label.width + inset * 2 : width <= pillH
+      if (highContrast && label.width > width - 4) label.scale.set((width - 4) / label.width)
+      label.anchor.set(centered ? 0.5 : 0, 0.5)
+      label.position.set(centered ? width / 2 : inset, highContrast ? -0.5 : 0)
       // Green outline shown once the note was played right (mic practice).
       const ring = new Graphics()
-        .roundRect(-3, -pillH / 2 - 3, width + 6, pillH + 6, pillH / 2 + 3)
+        .roundRect(-3, -pillH / 2 - 3, width + 6, pillH + 6, radius + 3)
         .stroke({ width: 3, color: HIT })
       ring.visible = false
       // Selection: a thin outline close to the pill (a thick one turns short notes into targets).
       const sel = new Graphics()
-        .roundRect(-2, -pillH / 2 - 2, width + 4, pillH + 4, pillH / 2 + 2)
+        .roundRect(-2, -pillH / 2 - 2, width + 4, pillH + 4, radius + 2)
         .stroke({ width: 2, color: this.pal.ink })
       sel.visible = false
       if (width < fontSize * 0.9) label.visible = false
@@ -463,13 +489,15 @@ export class Railway {
     const beatsPerBar = chart.timeSignature[0] * (4 / chart.timeSignature[1])
     const { top, bottom } = L
     const g = this.bars.clear()
+    const barAlpha = editing ? 0.5 : this.opts.highContrast ? 0.21 : 0.28
+    const beatAlpha = editing ? 0.22 : this.opts.highContrast ? 0.055 : 0.08
     const firstBeat = Math.floor((t - this.hitX / zoom) / spb)
     const lastBeat = Math.ceil((t + (w - this.hitX) / zoom) / spb)
     for (let b = Math.max(0, firstBeat); b <= lastBeat; b++) {
       const x = xAt(b * spb)
       if (x < this.hitX) continue
       const isBar = Math.abs(b % beatsPerBar) < 1e-6
-      g.moveTo(x, top).lineTo(x, bottom).stroke({ width: isBar ? 1.5 : 1, color: this.pal.bar, alpha: isBar ? (editing ? 0.5 : 0.28) : editing ? 0.22 : 0.08 })
+      g.moveTo(x, top).lineTo(x, bottom).stroke({ width: isBar ? 1.5 : 1, color: this.pal.bar, alpha: isBar ? barAlpha : beatAlpha })
     }
     // Editor grid: subdivisions between the beats.
     const step = gridStep(chart.bpm, grid)
@@ -496,6 +524,7 @@ export class Railway {
       band.rect(this.hitX, y - rowH / 2, w - this.hitX, rowH).fill({ color, alpha: 0.16 })
       const text = noteNameWithOctave(m, this.opts.naming)
       if (this.hoverTagText.text !== text) this.hoverTagText.text = text
+      this.hoverTagText.tint = this.noteInk(m)
       const tagW = Math.max(this.hoverTagText.width + 10, 26)
       const cx = this.compact ? this.labelCol + this.stemW / 2 : this.labelCol / 2
       this.hoverTagBg.clear().roundRect(-tagW / 2, -9, tagW, 18, 9).fill({ color }).stroke({ width: 1.5, color: 0xffffff })
@@ -535,6 +564,7 @@ export class Railway {
       if (this.compact) {
         const text = noteName(active.midi, this.opts.naming)
         if (this.activeTagText.text !== text) this.activeTagText.text = text
+        this.activeTagText.tint = this.noteInk(active.midi)
         this.activeTagBg.clear().circle(0, 0, ACTIVE_R).fill({ color: noteColor(active.midi) }).stroke({ width: 2, color: 0xffffff })
         this.activeTag.position.set(cx, y)
         this.activeTag.visible = true

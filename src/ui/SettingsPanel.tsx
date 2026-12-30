@@ -178,6 +178,13 @@ export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => voi
 
         <Section title={t.display}>
           <div className="field">
+            <span>{t.trackStyle}</span>
+            <div className="group" role="group" aria-label={t.trackStyle}>
+              <button className={!s.highContrast ? 'on' : ''} aria-pressed={!s.highContrast} onClick={() => s.setHighContrast(false)}>{t.classic}</button>
+              <button className={s.highContrast ? 'on' : ''} aria-pressed={s.highContrast} onClick={() => s.setHighContrast(true)}>{t.highContrast}</button>
+            </div>
+          </div>
+          <div className="field">
             <span>{t.linesLabel}</span>
             <div className="group">
               <button className={s.hideUnused ? 'on' : ''} onClick={() => s.setHideUnused(true)}>{t.onlyUsed}</button>

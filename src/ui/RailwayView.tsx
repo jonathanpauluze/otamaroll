@@ -12,6 +12,7 @@ export function RailwayView() {
   const railwayRef = useRef<Railway | null>(null)
   const chart = useStore((s) => s.chart)
   const transpose = useStore((s) => s.transpose)
+  const highContrast = useStore((s) => s.highContrast)
   const naming = useStore((s) => s.naming)
   const zoom = useStore((s) => s.zoom)
   const loopA = useStore((s) => s.loopA)
@@ -52,6 +53,7 @@ export function RailwayView() {
     railwayRef.current?.update({
       chart,
       transpose,
+      highContrast,
       naming,
       zoom,
       loop: { a: loopA, b: loopB },
@@ -63,7 +65,7 @@ export function RailwayView() {
       selected,
       dark,
     })
-  }, [chart, transpose, naming, zoom, loopA, loopB, hideUnused, stemRange, anchors, editing, grid, selected, dark])
+  }, [chart, transpose, highContrast, naming, zoom, loopA, loopB, hideUnused, stemRange, anchors, editing, grid, selected, dark])
 
   return <div className={editing ? 'railway editing' : 'railway'} ref={hostRef} />
 }

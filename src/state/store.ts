@@ -36,6 +36,7 @@ interface State {
   countIn: boolean
   guideVolume: number
   guideMuted: boolean
+  highContrast: boolean
   naming: NamingStyle
   loopA: number | null
   loopB: number | null
@@ -76,6 +77,7 @@ interface State {
   setZoom: (zoom: number) => void
   setCountIn: (on: boolean) => void
   setGuide: (volume: number, muted: boolean) => void
+  setHighContrast: (enabled: boolean) => void
   setNaming: (n: NamingStyle) => void
   setLoopA: (t: number | null) => void
   setLoopB: (t: number | null) => void
@@ -141,6 +143,7 @@ export const useStore = create<State>()(
       countIn: true,
       guideVolume: 0.6,
       guideMuted: false,
+      highContrast: true,
       naming: 'letters',
       loopA: null,
       loopB: null,
@@ -195,6 +198,7 @@ export const useStore = create<State>()(
         player.setGuide(guideVolume, guideMuted)
         set({ guideVolume, guideMuted })
       },
+      setHighContrast: (highContrast) => set({ highContrast }),
       setNaming: (naming) => set({ naming }),
       setLoopA: (loopA) => {
         let { loopB } = get()
@@ -331,6 +335,7 @@ export const useStore = create<State>()(
         countIn: s.countIn,
         guideVolume: s.guideVolume,
         guideMuted: s.guideMuted,
+        highContrast: s.highContrast,
         naming: s.naming,
         profiles: s.profiles,
         activeProfileId: s.activeProfileId,
