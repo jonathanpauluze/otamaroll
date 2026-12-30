@@ -13,7 +13,7 @@ Otamaroll is a free web app for playing along with songs on the [Otamatone](http
 
 ## Features
 
-- **Practice:** change the tempo from 25% to 150%, loop a section and start with a one-bar count-in. A guide melody plays along, with a sound modelled on a real Otamatone.
+- **Practice:** change the tempo from 25% to 150%, loop a section and start with a four-click count-in. A guide melody plays along, with a sound modelled on a real Otamatone.
 - **Microphone scoring:** the app listens to your Otamatone and scores each note. Closer notes and long streaks earn more points; each song ends with 1 to 3 stars, your best score and a chart of how you played. Points can be turned off, and it can also stop at each note and wait until you play it.
 - **Calibration:** profiles for the Standard and Deluxe models, adjustable to your own instrument with a built-in tuner.
 - **Your songs:** open a MIDI file and it is transposed to a comfortable range, or write your own in the editor and export it as JSON. Nine public-domain melodies are included.

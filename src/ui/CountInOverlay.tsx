@@ -5,9 +5,8 @@ import { useIsPlaying, useSongTime } from './usePlayback'
 export function CountInOverlay() {
   const playing = useIsPlaying()
   const time = useSongTime()
-  const remaining = player.countInRemaining(time)
-  if (!playing || remaining <= 0) return null
-  const beats = Math.ceil(remaining / player.secondsPerBeat)
+  const beats = player.countInNumber(time)
+  if (!playing || !beats) return null
   return (
     <div className="countin" aria-live="polite">
       {beats}
