@@ -1,3 +1,5 @@
+import { cancelSelection, playSelection, useLoopEditor } from './state/loopEditor'
+import { LoopBar } from './ui/LoopEditor'
 import { useEffect, useRef, useState } from 'react'
 import { Maximize, Check, ChevronDown, FolderOpen, Info, Pencil, X } from 'lucide-react'
 import type { LibrarySong } from './core/library'
@@ -21,6 +23,7 @@ import { RotateHint } from './ui/RotateHint'
 import { TrackPicker } from './ui/TrackPicker'
 
 export default function App({ library, onLibrary }: { library: LibrarySong[]; onLibrary: (songs: LibrarySong[]) => void }) {
+  const selecting = useLoopEditor(s => !!s.draft)
   const fileRef = useRef<HTMLInputElement>(null)
   const [parsed, setParsed] = useState<ParsedMidi | null>(null)
   const [calibrating, setCalibrating] = useState(false)
@@ -71,7 +74,7 @@ export default function App({ library, onLibrary }: { library: LibrarySong[]; on
 
   return (
     <div className={focused ? "app practice-view" : "app"}>
-      <header className="topbar">
+      <header className="topbar" inert={selecting}>
         <span className="logo">
           <span className="logo-full">
             <LogoLockup />
@@ -151,8 +154,8 @@ export default function App({ library, onLibrary }: { library: LibrarySong[]; on
         <main className="stage">
           <RailwayView />
           <CountInOverlay />
-          <PracticeHud />
-          {!focused && <RotateHint />}
+          {!selecting && <PracticeHud />}
+          {!focused && !selecting && <RotateHint />}
         </main>
         <SettingsPanel
           onCalibrate={() => {
@@ -170,7 +173,7 @@ export default function App({ library, onLibrary }: { library: LibrarySong[]; on
         />
       </div>
 
-      <Controls focused={focused} onRestore={() => setFocused(false)} />
+      {selecting ? <LoopBar /> : <Controls focused={focused} onRestore={() => setFocused(false)} />}
 
       <PracticeResult />
       {calibrating && <Calibration onClose={() => setCalibrating(false)} />}
@@ -205,6 +208,15 @@ function useAboutHash(): [boolean, (open: boolean) => void] {
 function useKeyboardShortcuts(focused: boolean, setFocused: (value: boolean) => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const draft = useLoopEditor.getState().draft
+      if (draft) {
+        if (e.key === 'Escape') cancelSelection()
+        else if ((e.key === 'Enter' || e.key === ' ') && !(e.target instanceof HTMLButtonElement)) {
+          e.preventDefault()
+          playSelection(draft.range)
+        }
+        return
+      }
       const target = e.target as HTMLElement
       if (target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'range') return
       if (target.tagName === 'SELECT' || document.querySelector('[aria-modal="true"]')) return

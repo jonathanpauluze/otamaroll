@@ -13,6 +13,7 @@ export interface RailwayOptions {
   highContrast: boolean
   naming: NamingStyle
   zoom: number
+  selecting: boolean
   loop: { a: number | null; b: number | null }
   hideUnused: boolean
   /** Active switch range of the instrument and its calibration (mirror mode). */
@@ -474,7 +475,9 @@ export class Railway {
       const status = statuses?.[i]
       s.ring.visible = status === 'hit'
       s.sel.visible = editing && selected === i
-      if (editing) s.view.alpha = 1
+      if (this.opts.selecting && loop.a !== null && loop.b !== null) {
+        s.view.alpha = s.time < loop.a || s.time >= loop.b ? 0.26 : 1
+      } else if (editing) s.view.alpha = 1
       else if (practice?.waiting === i) s.view.alpha = pulse
       else if (status === 'miss') s.view.alpha = 0.2
       else if (status === 'hit') s.view.alpha = s.end < t ? 0.7 : 1

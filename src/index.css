@@ -1462,14 +1462,108 @@ button[aria-disabled='true'] > .mic-label {
 .quick-panel .field > span, .quick-title { font-size: 14px; font-weight: 600; color: var(--ink) }
 .quick-title { display: flex; align-items: center; justify-content: space-between }
 .quick-title button { font-size: 12px; padding: 0 4px }
-.loop-keys button:not(:last-child) {
-  flex: 1;
-  flex-wrap: wrap;
-  font-size: 12px;
-  gap: 4px;
-  padding: 4px;
+.loop-keys button:first-child { flex: 1 }
+.recent-loop { margin-top: 5px }
+.recent-loop span { margin-right: auto }
+.loop-surface {
+  user-select: none;
+  touch-action: none;
+  cursor: crosshair;
 }
-.loop-keys b { font: 500 12px 'IBM Plex Mono', monospace }
+.on-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.loop-instruction {
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  bottom: 10px;
+  margin: auto;
+  width: fit-content;
+  max-width: 72%;
+  padding: 5px 10px;
+  background: var(--hud-bg);
+  color: var(--ink);
+  border-radius: 8px;
+  font-size: 13px;
+  text-align: center;
+}
+.loop-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.loop-bar button.primary {
+  min-width: 42px;
+  height: 40px;
+  background: var(--play);
+}
+.loop-overview {
+  flex: 1;
+  min-width: 0;
+  margin: 0 20px;
+  position: relative;
+  height: 44px;
+}
+.loop-times {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  font: 500 12px 'IBM Plex Mono', monospace;
+}
+.on-timeline {
+  position: absolute;
+  inset: 0;
+}
+.on-timeline::before, .selection-fill {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--line-strong);
+}
+.selection-fill { background: var(--play) }
+.loop-grip {
+  position: absolute;
+  cursor: ew-resize;
+  width: 0;
+  inset-block: 0;
+}
+.loop-grip::before {
+  content: '';
+  position: absolute;
+  width: 2px;
+  left: -1px;
+  inset-block: 0;
+  background: var(--play);
+}
+.loop-grip b {
+  position: absolute;
+  top: 12%;
+  width: 27px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: var(--play);
+  color: #281c17;
+  border-radius: 7px;
+  font: 600 14px 'DM Sans Variable', sans-serif;
+}
+.loop-grip b::after { content: ''; position: absolute; inset: -6px }
+.on-track .loop-grip[data-edge=a] b { border-top-left-radius: 0 }
+.on-track .loop-grip[data-edge=b] b { right: 0; top: 22%; border-top-right-radius: 0 }
+.on-timeline .loop-grip::before { top: 17px }
+.on-timeline .loop-grip b { top: auto; bottom: 0; width: 23px; height: 27px }
+.on-timeline .loop-grip[data-edge=a] b { right: 0; border-radius: 7px 0 0 7px }
+.on-timeline .loop-grip[data-edge=b] b { border-radius: 0 7px 7px 0 }
+.loop-grip:focus-visible b { outline: 2px solid var(--ink); outline-offset: 2px }
 .controls .quick-controls button.marked,
 .controls .quick-controls button[aria-expanded=true],
 .controls button.icon.on:not(.mic) {

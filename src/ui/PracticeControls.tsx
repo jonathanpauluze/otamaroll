@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Repeat, Volume2, VolumeX, X } from 'lucide-react'
+import { beginSelection, playSelection } from '../state/loopEditor'
+import { noteSpans, selectSpan } from '../core/loopSelection'
 import { player } from '../audio/player'
 import { t } from '../i18n'
 import { RATE_MAX, RATE_MIN, useStore } from '../state/store'
@@ -19,22 +21,30 @@ export function TempoControl() {
   )
 }
 
-export function LoopControl() {
-  const { loopA, loopB, setLoopA, setLoopB, clearLoop } = useStore()
+export function LoopControl({ close }: { close?: () => void }) {
+  const { loopA, loopB, clearLoop, chart, editing } = useStore()
   const time = useSongTime()
-  const position = () => Math.max(0, Math.min(player.duration, player.visualTime()))
-  const stamp = (v: number | null) => v === null ? '–:––' : formatTime(v) + '.' + Math.floor(v * 10) % 10
+  if (editing || !chart.notes.length) return null
+  function recent(seconds: number) {
+    const end = Math.min(player.duration, player.visualTime())
+    if (end <= 0) return
+    close?.()
+    playSelection(selectSpan(noteSpans(chart.notes), Math.max(0, end - seconds), end))
+  }
   return (
     <div className="field">
       <span>{t.loop}</span>
       <div className="group loop-keys">
-        <button className={loopA !== null ? 'on' : ''} disabled={time >= player.duration}
-          onClick={() => setLoopA(position())}>{t.loopA} <b>{stamp(loopA)}</b></button>
-        <button className={loopB !== null ? 'on' : ''} disabled={time <= (loopA ?? 0)}
-          onClick={() => setLoopB(position())}>{t.loopB} <b>{stamp(loopB)}</b></button>
-        <button onClick={clearLoop} disabled={loopA === null} title={t.loopClear} aria-label={t.loopClear}><X size={16} /></button>
+        <button onClick={() => { close?.(); beginSelection() }}>
+          <Repeat size={16} />
+          {loopA === null ? t.selectLoop : formatTime(loopA) + ' – ' + (loopB === null ? '…' : formatTime(loopB))}
+        </button>
+        {loopA !== null && <button onClick={clearLoop} title={t.loopClear} aria-label={t.loopClear}><X size={16} /></button>}
       </div>
-      <small>{t.loopHint}</small>
+      <div className="group recent-loop">
+        <span>{t.lastSeconds}</span>
+        {[3, 5, 10].map(n => <button key={n} disabled={time <= 0} onClick={() => recent(n)}>{n} s</button>)}
+      </div>
     </div>
   )
 }
@@ -111,7 +121,7 @@ export function QuickControls() {
 
   return (
     <div className="quick-controls" ref={root}>
-      <button {...button('loop', t.loop)} className={'icon only-wide' + (loop ? ' marked' : '')}>
+      <button disabled={s.editing || !s.chart.notes.length} {...button('loop', t.loop)} className={'icon only-wide' + (loop ? ' marked' : '')}>
         <Repeat size={19} />
       </button>
       <button {...button('volume', t.guide)} className="icon only-wide">
@@ -123,7 +133,7 @@ export function QuickControls() {
       {panel && (
         <div className="quick-panel" role="group" aria-label={t.quick}>
           {panel === 'all' && <TempoControl />}
-          {panel !== 'volume' && <LoopControl />}
+          {panel !== 'volume' && <LoopControl close={() => setPanel(null)} />}
           {panel !== 'loop' && <GuideControl />}
         </div>
       )}

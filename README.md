@@ -25,6 +25,12 @@ Click the song title and choose **My files**. Open a folder (including subfolder
 
 The list lasts until you reload or close the tab. Importing the same relative path again updates its entries. Difficulty is an estimate based on pitch jumps and time between notes at the original tempo.
 
+## Repeat a passage
+
+Open the repeat control (on phones, tap the tempo percentage) and choose **Select section**. Drag across the notes or use the timeline for longer passages. Adjust A and B by dragging their handles, or focus a timeline handle and use the arrow keys. **Repeat** plays the selection immediately. Escape cancels an unfinished selection.
+
+To retry something you just played, choose the last 3, 5 or 10 seconds. The boundaries follow whole notes, so the exact length can vary.
+
 Shortcuts: space plays and pauses, ←/→ moves 2 seconds, A and B set the loop, Esc clears it.
 
 ## Run locally
