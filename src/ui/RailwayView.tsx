@@ -28,11 +28,12 @@ export function RailwayView() {
   useEffect(() => {
     const railway = new Railway(
       () => player.visualTime(),
+      () => player.isPlaying,
       () => player.countInEnd,
       () => {
         const snap = practice.snapshot
         if (!snap.listening) return null
-        return { statuses: practice.statuses, detected: snap.detected, waiting: snap.waiting, octaveStrict: practice.octaveStrict }
+        return { hits: snap.stats?.hits ?? 0, statuses: practice.statuses, detected: snap.detected, waiting: snap.waiting, octaveStrict: practice.octaveStrict }
       },
     )
     railwayRef.current = railway

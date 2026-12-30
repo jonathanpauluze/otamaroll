@@ -33,6 +33,7 @@ export interface NoteHit {
 
 /** Live mic practice state the railway draws (read every frame). */
 export interface PracticeView {
+  hits: number
   statuses: NoteStatus[] | null
   detected: number | null
   waiting: number | null
@@ -100,6 +101,14 @@ export class Railway {
   private bars = new Graphics()
   private loopShade = new Graphics()
   private notesLayer = new Container()
+  private eyes: Graphics | null = null
+  private smile: Graphics | null = null
+  private lastHits = 0
+  private happyUntil = 0
+  private blinkAt = performance.now() + 3500
+  private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  private mouth: Graphics | null = null
+  private isPlaying: () => boolean
   private stemLayer = new Container()
   private indicator = new Graphics()
   private notesMask = new Graphics()
@@ -136,9 +145,11 @@ export class Railway {
    */
   constructor(
     getTime: () => number,
+    isPlaying: () => boolean,
     getSilentBefore: () => number | null = () => null,
     getPractice: () => PracticeView | null = () => null,
   ) {
+    this.isPlaying = isPlaying
     this.getTime = getTime
     this.getSilentBefore = getSilentBefore
     this.getPractice = getPractice
@@ -254,13 +265,33 @@ export class Railway {
     const top = L.stemTop
     const bottom = Math.min(this.app.screen.height - 6, L.stemBottom)
 
+    // Use only the existing margin. The playable strip and pitch mapping stay fixed.
+    const cap = !this.opts!.editing && top >= 22 ? Math.min(30, top - 3) : 8
     const body = new Graphics()
-      .roundRect(stemX - 4, top - 8, this.stemW + 8, bottom - top + 16, 12)
+      .roundRect(stemX - 4, top - cap, this.stemW + 8, bottom - top + cap + 8, 12)
       .fill({ color: this.pal.frame })
       .stroke({ width: 1, color: this.pal.frameLine })
       .roundRect(stemX + 4, top, this.stemW - 8, bottom - top, (this.stemW - 8) / 2)
       .fill({ color: this.pal.stem })
     this.stemLayer.addChild(body)
+    this.eyes = this.smile = this.mouth = null
+    if (cap > 8) {
+      const cx = stemX + this.stemW / 2
+      const cy = top - cap / 2
+      this.eyes = new Graphics().circle(-8, 0, 1.85).circle(8, 0, 1.85).fill(this.pal.ink)
+      this.eyes.position.set(cx, cy - 2)
+      this.smile = new Graphics()
+        .moveTo(-10, -1).quadraticCurveTo(-8, -5, -6, -1)
+        .moveTo(6, -1).quadraticCurveTo(8, -5, 10, -1)
+        .moveTo(-5, 2).quadraticCurveTo(0, 8, 5, 2)
+        .stroke({ color: this.pal.ink, width: 1.8, cap: 'round' })
+      this.smile.position.set(cx, cy)
+      this.smile.visible = false
+      this.stemLayer.addChild(this.eyes, this.smile)
+      this.mouth = new Graphics().ellipse(0, 0, 5, 4).fill(this.pal.ink)
+      this.mouth.position.set(cx, cy + 3)
+      this.stemLayer.addChild(this.mouth)
+    }
 
     // Wide: labels in their own column, dashes on the stem. Compact: the labels sit on
     // the stem itself (dashes only where a label is left out).
@@ -477,6 +508,22 @@ export class Railway {
       const xa = Math.max(this.hitX, xAt(loop.a))
       const xb = loop.b !== null ? Math.min(w, xAt(loop.b)) : w
       if (xb > xa) shade.rect(xa, top, xb - xa, bottom - top).fill({ color: this.pal.loop, alpha: 0.12 })
+    }
+
+    const now = performance.now()
+    const hits = practice?.hits ?? 0
+    if (hits > this.lastHits) this.happyUntil = now + 440
+    if (!practice || hits < this.lastHits) this.happyUntil = 0
+    this.lastHits = hits
+    if (this.eyes && this.mouth && this.smile) {
+      const playing = this.isPlaying()
+      const happy = now < this.happyUntil
+      this.smile.visible = happy
+      this.eyes.visible = this.mouth.visible = !happy
+      this.mouth.scale.y = active && playing && practice?.waiting == null ? 1 : 0.24
+      if (now > this.blinkAt + 150) this.blinkAt = now + 3500 + Math.random() * 3500
+      const blink = !playing && !this.reducedMotion.matches && now >= this.blinkAt
+      this.eyes.scale.y = blink ? Math.max(0.16, Math.abs(now - this.blinkAt - 75) / 75) : 1
     }
 
     // Hit indicator on the stem (like the half circle in the videos).

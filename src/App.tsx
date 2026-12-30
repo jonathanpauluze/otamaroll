@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, FolderOpen, Info, Pencil, X } from 'lucide-react'
+import { Maximize, Check, ChevronDown, FolderOpen, Info, Pencil, X } from 'lucide-react'
 import { SongList } from './ui/SongList'
 import { About } from './ui/About'
 import { LogoLockup, LogoMark } from './ui/Logo'
@@ -65,10 +65,11 @@ export default function App() {
     setParsed(null)
   }
 
-  useKeyboardShortcuts()
+  const [focused, setFocused] = useState(false)
+  useKeyboardShortcuts(focused, setFocused)
 
   return (
-    <div className="app">
+    <div className={focused ? "app practice-view" : "app"}>
       <header className="topbar">
         <span className="logo">
           <span className="logo-full">
@@ -96,6 +97,11 @@ export default function App() {
           </button>
         </div>
         <div className="group">
+          {!editing && (
+            <button className="tb icon-only" aria-label={t.focusMode} data-tip={t.focusMode} data-tip-pos="bottom" onClick={() => setFocused(true)}>
+              <Maximize size={18} />
+            </button>
+          )}
           {editing ? (
             <>
               <button className="tb" onClick={cancelEdit} aria-label={t.cancelEdit} data-tip={t.cancelEditHint} data-tip-pos="bottom" data-tip-align="end">
@@ -145,7 +151,7 @@ export default function App() {
           <RailwayView />
           <CountInOverlay />
           <PracticeHud />
-          <RotateHint />
+          {!focused && <RotateHint />}
         </main>
         <SettingsPanel
           onCalibrate={() => {
@@ -163,7 +169,7 @@ export default function App() {
         />
       </div>
 
-      <Controls />
+      <Controls focused={focused} onRestore={() => setFocused(false)} />
 
       <PracticeResult />
       {calibrating && <Calibration onClose={() => setCalibrating(false)} />}
@@ -195,12 +201,16 @@ function useAboutHash(): [boolean, (open: boolean) => void] {
   return [open, setOpen]
 }
 
-function useKeyboardShortcuts() {
+function useKeyboardShortcuts(focused: boolean, setFocused: (value: boolean) => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement
       if (target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'range') return
       if (target.tagName === 'SELECT' || document.querySelector('[aria-modal="true"]')) return
+      if (focused && e.key === 'Escape') {
+        setFocused(false)
+        return
+      }
       if (editorKey(e)) {
         e.preventDefault()
         return
@@ -237,5 +247,5 @@ function useKeyboardShortcuts() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [focused, setFocused])
 }

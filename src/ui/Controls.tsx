@@ -1,14 +1,26 @@
-import { Mic, Pause, Play, SkipBack, SlidersHorizontal } from 'lucide-react'
+import { Minimize, Mic, Pause, Play, SkipBack, SlidersHorizontal } from 'lucide-react'
 import { player } from '../audio/player'
 import { t } from '../i18n'
 import { RATE_MAX, RATE_MIN, useStore } from '../state/store'
 import { formatTime, useIsPlaying, useSongTime } from './usePlayback'
 
 /** Bottom bar: transport, tempo, mic and the settings button. */
-export function Controls() {
+export function Controls({ focused, onRestore }: { focused: boolean; onRestore: () => void }) {
   const playing = useIsPlaying()
   const time = useSongTime()
   const s = useStore()
+  if (focused) {
+    return (
+      <div className="practice-actions">
+        <button className="icon" aria-label={playing ? t.pause : t.play} onClick={() => void player.toggle()}>
+          {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+        </button>
+        <button className="icon" aria-label={t.showControls} data-tip={t.showControls} data-tip-align="end" onClick={onRestore}>
+          <Minimize size={18} />
+        </button>
+      </div>
+    )
+  }
   const duration = player.duration
   const pct = (v: number) => `${(v / Math.max(duration, 0.001)) * 100}%`
 
