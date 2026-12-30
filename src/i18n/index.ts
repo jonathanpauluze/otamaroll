@@ -187,6 +187,11 @@ const ptBR = {
   about: 'Sobre o Otamaroll',
   aboutTip: 'Sobre, aviso de marca e créditos',
   aboutIntro: 'Uma pista para tocar músicas no Otamatone: as notas chegam da direita e cada altura na tela é onde o dedo vai no braço.',
+  inspirationTitle: 'De onde veio a ideia',
+  inspirationIntro: 'Criei o Otamaroll como um projeto pessoal para praticar músicas no meu Otamatone. Me inspirei nos tutoriais de',
+  inspirationSource: 'publicados no Instagram do',
+  inspirationSuffix: '.',
+  inspirationTrack: 'Nas animações dele, as notas coloridas mostram onde e quando tocar na haste. Esse jeito de ensinar inspirou o visual e o funcionamento da pista do Otamaroll.',
   aboutUnofficialTitle: 'Projeto não oficial',
   aboutUnofficial:
     'O Otamaroll é um projeto independente. Não tem ligação com a Maywa Denki nem com a CUBE Co., Ltd., e não é patrocinado nem aprovado por elas. Otamatone é uma marca de seus titulares; o nome aparece aqui só para dizer com qual instrumento o app funciona.',
@@ -424,6 +429,11 @@ const en: Dict = {
   about: 'About Otamaroll',
   aboutTip: 'About, trademark notice and credits',
   aboutIntro: 'A railway for playing songs on the Otamatone: notes come in from the right and every height on screen is where your finger goes on the stem.',
+  inspirationTitle: 'What inspired Otamaroll',
+  inspirationIntro: 'I built Otamaroll as a personal project to practice songs on my own Otamatone. I found inspiration in the tutorials by',
+  inspirationSource: 'on the',
+  inspirationSuffix: ' Instagram account.',
+  inspirationTrack: 'In his animations, colored notes show where and when to play on the stem. His approach to teaching inspired how the Otamaroll track looks and works.',
   aboutUnofficialTitle: 'Unofficial project',
   aboutUnofficial:
     'Otamaroll is an independent project. It is not affiliated with Maywa Denki or CUBE Co., Ltd., nor sponsored or endorsed by them. Otamatone is a trademark of its owners; the name appears here only to say which instrument the app works with.',

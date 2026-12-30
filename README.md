@@ -11,6 +11,10 @@
 
 Otamaroll is a free web app for playing along with songs on the [Otamatone](https://en.wikipedia.org/wiki/Otamatone). Notes come in from the right and you play each one when it reaches the stem on the left. The height of a note on screen is where your finger goes: low notes at the top, high notes at the bottom, as on the instrument in your hand.
 
+## What inspired Otamaroll
+
+I built Otamaroll as a personal project to practice songs on my own Otamatone. I found inspiration in the tutorials by [Nelson Silva (@moshibass)](https://www.instagram.com/moshibass/) on the [Otamatone US](https://www.instagram.com/otamatone.us/) Instagram account. In his animations, colored notes show where and when to play on the stem. His approach to teaching inspired how the Otamaroll track looks and works.
+
 ## Features
 
 - **Practice:** change the tempo from 25% to 150%, loop a section and start with a four-click count-in. A guide melody plays along, with a sound modelled on a real Otamatone.
