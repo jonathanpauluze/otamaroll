@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ChevronDown, Info, Monitor, Moon, Play, Sun, X } from 'lucide-react'
+import { ChevronDown, CirclePlay, Info, Monitor, Moon, Play, Sun, X } from 'lucide-react'
 import { LANGS, type LangPref } from '../i18n'
 import { player } from '../audio/player'
 import { Switch } from './Switch'
@@ -22,7 +22,7 @@ function Section({ title, children, initiallyOpen = false }: { title: string; ch
  * Settings, grouped by topic. A side panel on wide screens (it pushes the railway,
  * so changes are visible right away) and a bottom sheet on phones.
  */
-export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => void; onAbout: () => void }) {
+export function SettingsPanel({ onCalibrate, onAbout, onLesson }: { onLesson: () => void; onCalibrate: () => void; onAbout: () => void }) {
   const s = useStore()
   const profile = activeProfile(s)
   const close = () => s.setSettingsOpen(false)
@@ -39,6 +39,7 @@ export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => voi
           </button>
         </div>
 
+        <button className="lesson-link" onClick={onLesson}><CirclePlay size={17} />{t.howToPlay}</button>
         <Section title={t.practice} initiallyOpen>
           <div className="only-short"><TempoControl /></div>
           {s.settingsOpen && <LoopControl />}

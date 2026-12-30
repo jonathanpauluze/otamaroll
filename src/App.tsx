@@ -14,6 +14,8 @@ import { EditorBar } from './ui/EditorBar'
 import { getLang, t } from './i18n'
 import { isCompact, useStore } from './state/store'
 import { Calibration } from './ui/Calibration'
+import { firstVisit, rememberLesson } from './state/firstVisit'
+import { FirstNote } from './ui/FirstNote'
 import { Controls } from './ui/Controls'
 import { SettingsPanel } from './ui/SettingsPanel'
 import { CountInOverlay } from './ui/CountInOverlay'
@@ -69,8 +71,17 @@ export default function App({ library, onLibrary }: { library: LibrarySong[]; on
     setParsed(null)
   }
 
+  const [welcome, setWelcome] = useState(() => !aboutOpen && firstVisit())
+  const [lesson, setLesson] = useState(false)
   const [focused, setFocused] = useState(false)
   useKeyboardShortcuts(focused, setFocused)
+
+  if (lesson && !aboutOpen) {
+    return <FirstNote onExit={calibrate => {
+      setLesson(false)
+      if (calibrate) setCalibrating(true)
+    }} />
+  }
 
   return (
     <div className={focused ? "app practice-view" : "app"}>
@@ -158,6 +169,13 @@ export default function App({ library, onLibrary }: { library: LibrarySong[]; on
           {!focused && !selecting && <RotateHint />}
         </main>
         <SettingsPanel
+          onLesson={() => {
+            player.pause()
+            const s = useStore.getState()
+            if (s.micOn) s.setMicOn(false)
+            s.setSettingsOpen(false)
+            setLesson(true)
+          }}
           onCalibrate={() => {
             player.pause()
             const st = useStore.getState()
@@ -175,6 +193,11 @@ export default function App({ library, onLibrary }: { library: LibrarySong[]; on
 
       {selecting ? <LoopBar /> : <Controls focused={focused} onRestore={() => setFocused(false)} />}
 
+      {welcome && !aboutOpen && <Welcome onChoose={showLesson => {
+        rememberLesson()
+        setWelcome(false)
+        setLesson(showLesson)
+      }} />}
       <PracticeResult />
       {calibrating && <Calibration onClose={() => setCalibrating(false)} />}
       {songsOpen && <SongList library={library} onLibrary={onLibrary} onClose={() => setSongsOpen(false)} />}
@@ -267,4 +290,27 @@ function useKeyboardShortcuts(focused: boolean, setFocused: (value: boolean) => 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [focused, setFocused])
+}
+
+
+function Welcome({ onChoose }: { onChoose: (showLesson: boolean) => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+
+  return (
+    <dialog className="welcome" ref={ref} aria-modal="true" aria-labelledby="welcome-title"
+      aria-describedby="welcome-hint" onCancel={() => onChoose(false)}>
+      <LogoMark size={46} />
+      <h2 id="welcome-title">{t.welcomeTitle}</h2>
+      <p id="welcome-hint">{t.welcomeHint}</p>
+      <div className="lesson-actions">
+        <button className="primary" onClick={() => onChoose(true)}>{t.showLesson}</button>
+        <button onClick={() => onChoose(false)}>{t.toSong}</button>
+      </div>
+    </dialog>
+  )
 }

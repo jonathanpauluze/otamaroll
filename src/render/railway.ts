@@ -8,6 +8,7 @@ import { noteRange, type Range } from '../core/transpose'
 import type { Chart } from '../core/types'
 
 export interface RailwayOptions {
+  lesson?: boolean
   chart: Chart
   transpose: number
   highContrast: boolean
@@ -577,6 +578,16 @@ export class Railway {
       }
     }
     ind.moveTo(this.hitX, top).lineTo(this.hitX, bottom).stroke({ width: 3, color: this.pal.bar, alpha: 0.9 })
+
+    // Keep the finger target visible before the lesson note reaches the line.
+    if (this.opts.lesson && (active || upcoming)) {
+      const target = active ?? upcoming!
+      const x = this.labelCol + this.stemW / 2
+      const y = L.yFor(target.midi)
+      const radius = this.compact ? 16 : 20
+      ind.circle(x, y, radius).stroke({ width: active ? 3 : 2, color: noteColor(target.midi) })
+      if (active) ind.circle(x, y, radius + 5).stroke({ width: 2, color: noteColor(target.midi), alpha: 0.6 })
+    }
 
     // What the mic hears: a ring on the stem (folded next to the target if octave-agnostic).
     if (practice && practice.detected !== null) {
