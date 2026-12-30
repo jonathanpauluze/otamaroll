@@ -275,7 +275,7 @@ button.song-picker svg {
 }
 .transport .time,
 .tempo b,
-select.tempo-pick {
+button.tempo-pick {
   font-family: 'IBM Plex Mono', monospace;
   font-weight: 500;
 }
@@ -854,21 +854,31 @@ input[type='number'] {
   font-size: 15px;
 }
 .panel-section {
-  display: flex;
-  flex-direction: column;
-  /* More room between sections than between the fields inside one. */
-  gap: 12px;
-  padding: 16px 0 20px;
+  flex: none;
   border-bottom: 1px solid var(--line);
 }
-.panel-section:last-of-type {
-  border-bottom: 0;
-}
-.panel-section h3 {
-  margin: 0;
-  font-size: 14px;
+.panel-section summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 48px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 15px;
   font-weight: 650;
-  color: var(--ink);
+}
+.panel-section summary::-webkit-details-marker { display: none }
+.panel-section[open] summary svg { rotate: 180deg }
+.section-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 0 16px;
+}
+.section-fields .only-short .field { width: 100% }
+.section-fields small, .quick-panel small {
+  font-size: 12px;
+  line-height: 1.4;
 }
 .panel-section p {
   margin: 0;
@@ -1422,26 +1432,72 @@ button[aria-disabled='true'] > .mic-label {
   color: var(--muted);
 }
 
-/* Tempo on phones: a native picker next to the transport, instead of opening the sheet. */
-.tempo-pick {
-  display: none;
+/* Practice controls share a single key on short or narrow screens. */
+.quick-controls {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.quick-panel {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 12px;
+  width: min(310px, calc(100vw - 24px));
+  max-height: calc(100dvh - 86px);
+  overflow: auto;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  box-shadow: 0 5px 18px var(--shadow);
+  padding: 14px;
+}
+.quick-panel .field { gap: 7px }
+.quick-panel .field + .field {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.quick-panel input[type=range] { min-width: 0; margin: 0; height: 32px }
+.quick-panel .field > span, .quick-title { font-size: 14px; font-weight: 600; color: var(--ink) }
+.quick-title { display: flex; align-items: center; justify-content: space-between }
+.quick-title button { font-size: 12px; padding: 0 4px }
+.loop-keys button:not(:last-child) {
+  flex: 1;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 4px;
+  padding: 4px;
+}
+.loop-keys b { font: 500 12px 'IBM Plex Mono', monospace }
+.controls .quick-controls button.marked,
+.controls .quick-controls button[aria-expanded=true],
+.controls button.icon.on:not(.mic) {
+  border-color: var(--play);
+  box-shadow: 0 2px var(--play-edge);
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .quick-panel { top: calc(100% + 4px); bottom: auto; right: max(8px, env(safe-area-inset-right)) }
+}
+.tempo-pick { display: none }
+.seek input[type=range] { min-width: 0; margin: 0 }
+@media (min-width: 701px) and (max-width: 920px) {
+  .controls button.icon.mic { width: 44px; padding: 0 }
+  .mic-label { display: none }
+  .row.transport { gap: 7px }
+  .tempo input { width: 90px }
 }
 @media (max-width: 700px), (max-height: 520px) {
   .tempo-pick {
-    display: block;
-    flex-shrink: 0;
-    width: 52px;
+    display: inline-flex;
+    gap: 2px;
+    width: 62px;
     height: 40px;
     padding: 0;
-    appearance: none;
-    text-align: center;
-    text-align-last: center;
     font-size: 13px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
   }
   /* The length is the end of the seek bar; the room goes to the bar. */
-  .transport .time:last-of-type {
+  .transport .duration {
     display: none;
   }
   /* A finger-sized grip for the seek bar. */
@@ -1461,7 +1517,7 @@ button[aria-disabled='true'] > .mic-label {
     height: 40px;
   }
   .tempo-pick {
-    width: 48px;
+    width: 57px;
   }
   .transport .time {
     min-width: 0;
@@ -1634,4 +1690,9 @@ button.switch:focus-visible .switch-track {
 .controls .tempo-pick:active {
   translate: 0 2px;
   box-shadow: inset 0 1px 2px var(--shadow);
+}
+
+/* Preserve enough travel to scrub on the narrowest phones. */
+@media (max-width: 359px) {
+  .transport .time { display: none }
 }

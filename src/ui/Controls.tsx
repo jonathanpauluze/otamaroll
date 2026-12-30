@@ -1,3 +1,4 @@
+import { QuickControls } from './PracticeControls'
 import { Minimize, Mic, Pause, Play, SkipBack, SlidersHorizontal } from 'lucide-react'
 import { player } from '../audio/player'
 import { t } from '../i18n'
@@ -45,28 +46,17 @@ export function Controls({ focused, onRestore }: { focused: boolean; onRestore: 
             step={0.01}
             value={Math.max(0, Math.min(time, duration))}
             onChange={(e) => player.seek(Number(e.target.value))}
-            aria-label="Posição"
+            aria-label={t.position}
           />
         </div>
-        <span className="time">{formatTime(duration)}</span>
+        <span className="time duration">{formatTime(duration)}</span>
         <label className="tempo only-wide" title={t.tempo}>
           <span>
             {t.tempo} <b>{Math.round(s.rate * 100)}%</b>
           </span>
           <input type="range" min={RATE_MIN} max={RATE_MAX} step={0.05} value={s.rate} onChange={(e) => s.setRate(Number(e.target.value))} onDoubleClick={() => s.setRate(1)} />
         </label>
-        <select
-          className="tempo-pick"
-          aria-label={t.tempo}
-          value={Math.round(s.rate * 100)}
-          onChange={(e) => s.setRate(Number(e.target.value) / 100)}
-        >
-          {rateChoices(s.rate).map((p) => (
-            <option key={p} value={p}>
-              {p}%
-            </option>
-          ))}
-        </select>
+        <QuickControls />
         <button
           className={`icon mic ${s.micOn ? 'on mic-on' : ''}`}
           data-tip={s.editing ? t.micEditingTip : s.micOn ? t.micStopTip : t.micTip}
@@ -86,13 +76,4 @@ export function Controls({ focused, onRestore }: { focused: boolean; onRestore: 
       </div>
     </div>
   )
-}
-
-
-/** Steps of 25%, plus the current rate if the settings slider left it in between. */
-function rateChoices(rate: number) {
-  const steps: number[] = []
-  for (let p = RATE_MIN * 100; p <= RATE_MAX * 100; p += 25) steps.push(p)
-  const cur = Math.round(rate * 100)
-  return steps.includes(cur) ? steps : [...steps, cur].sort((a, b) => a - b)
 }

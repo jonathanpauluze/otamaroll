@@ -1,20 +1,20 @@
 import type { ReactNode } from 'react'
-import { Info, Monitor, Moon, Play, Sun, Volume2, VolumeX, X } from 'lucide-react'
+import { ChevronDown, Info, Monitor, Moon, Play, Sun, X } from 'lucide-react'
 import { LANGS, type LangPref } from '../i18n'
 import { player } from '../audio/player'
 import { Switch } from './Switch'
 import { noteNameWithOctave } from '../core/pitch'
 import { isCalibrated, type SwitchPos } from '../core/profile'
 import { t } from '../i18n'
-import { RATE_MAX, RATE_MIN, ZOOM_MAX, ZOOM_MIN, activeProfile, useStore } from '../state/store'
-import { formatTime } from './usePlayback'
+import { ZOOM_MAX, ZOOM_MIN, activeProfile, useStore } from '../state/store'
+import { GuideControl, LoopControl, TempoControl } from './PracticeControls'
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, children, initiallyOpen = false }: { title: string; children: ReactNode; initiallyOpen?: boolean }) {
   return (
-    <section className="panel-section">
-      <h3>{title}</h3>
-      {children}
-    </section>
+    <details className="panel-section" open={initiallyOpen}>
+      <summary>{title}<ChevronDown size={16} /></summary>
+      <div className="section-fields">{children}</div>
+    </details>
   )
 }
 
@@ -38,6 +38,16 @@ export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => voi
             <X size={20} />
           </button>
         </div>
+
+        <Section title={t.practice} initiallyOpen>
+          <div className="only-short"><TempoControl /></div>
+          {s.settingsOpen && <LoopControl />}
+          <Switch checked={s.countIn} onChange={s.setCountIn} label={t.countIn} />
+          <label className="field">
+            <span>{t.zoom}</span>
+            <input type="range" min={ZOOM_MIN} max={ZOOM_MAX} step={10} value={s.zoom} onChange={(e) => s.setZoom(Number(e.target.value))} />
+          </label>
+        </Section>
 
         <Section title={t.instrument}>
           <div className="field">
@@ -70,32 +80,6 @@ export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => voi
               ))}
             </div>
           </div>
-          <p className="muted small">
-            {t.songRange}: {rangeLabel(s.chart.notes.map((n) => n.midi + s.transpose))}
-          </p>
-        </Section>
-
-        <Section title={t.practice}>
-          <label className="field only-short">
-            <span>
-              {t.tempo} <b>{Math.round(s.rate * 100)}%</b>
-            </span>
-            <input type="range" min={RATE_MIN} max={RATE_MAX} step={0.05} value={s.rate} onChange={(e) => s.setRate(Number(e.target.value))} onDoubleClick={() => s.setRate(1)} />
-          </label>
-          <div className="field">
-            <span>
-              {t.loop}{' '}
-              <b>
-                {s.loopA !== null ? formatTime(s.loopA) : '–'} → {s.loopB !== null ? formatTime(s.loopB) : '–'}
-              </b>
-            </span>
-            <div className="group" title={t.loopHint}>
-              <button className={s.loopA !== null ? 'on' : ''} onClick={() => s.setLoopA(Math.max(0, player.visualTime()))}>{t.loopA}</button>
-              <button className={s.loopB !== null ? 'on' : ''} onClick={() => s.setLoopB(Math.max(0, player.visualTime()))}>{t.loopB}</button>
-              <button onClick={s.clearLoop} title={t.loopClear} aria-label={t.loopClear}><X size={16} /></button>
-            </div>
-          </div>
-          <Switch checked={s.countIn} onChange={s.setCountIn} label={t.countIn} />
           <div className="field">
             <span>
               {t.transpose} <b>{s.transpose > 0 ? `+${s.transpose}` : s.transpose}</b>
@@ -108,25 +92,16 @@ export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => voi
               <button onClick={s.autoTranspose} title={t.autoHint}>{t.auto}</button>
             </div>
           </div>
-          <label className="field">
-            <span>{t.zoom}</span>
-            <input type="range" min={ZOOM_MIN} max={ZOOM_MAX} step={10} value={s.zoom} onChange={(e) => s.setZoom(Number(e.target.value))} />
-          </label>
+          <p className="muted small">
+            {t.songRange}: {rangeLabel(s.chart.notes.map((n) => n.midi + s.transpose))}
+          </p>
         </Section>
 
         <Section title={t.sound}>
-          <div className="field">
-            <span>{t.guide}</span>
-            <div className="group">
-              <button className={s.guideMuted ? '' : 'on'} onClick={() => s.setGuide(s.guideVolume, !s.guideMuted)} title={s.guideMuted ? t.unmute : t.mute}>
-                {s.guideMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-              </button>
-              <input type="range" min={0} max={1} step={0.05} value={s.guideVolume} onChange={(e) => s.setGuide(Number(e.target.value), false)} aria-label={t.guide} />
-            </div>
-          </div>
+          <GuideControl />
           <div className="field">
             <span>{t.timbre}</span>
-            <div className="group">
+            <div className="group wrap">
               {(['otamatone', 'simple'] as const).map((tb) => (
                 <button
                   key={tb}
@@ -148,19 +123,10 @@ export function SettingsPanel({ onCalibrate, onAbout }: { onCalibrate: () => voi
         </Section>
 
         <Section title={t.micMode}>
-          <div className="field">
-            <div className="group wrap">
-              <button className={s.waitMode ? 'on' : ''} onClick={() => s.setMicSettings({ waitMode: !s.waitMode })} title={t.waitHint}>
-                {t.waitMode}
-              </button>
-              <button className={s.octaveStrict ? '' : 'on'} onClick={() => s.setMicSettings({ octaveStrict: !s.octaveStrict })}>
-                {s.octaveStrict ? t.octaveExact : t.octaveAny}
-              </button>
-              <button className={s.guideWithMic ? 'on' : ''} onClick={() => s.setMicSettings({ guideWithMic: !s.guideWithMic })} title={t.guideWithMicHint}>
-                {t.guideWithMic}
-              </button>
-            </div>
-          </div>
+          <Switch checked={s.waitMode} onChange={waitMode => s.setMicSettings({ waitMode })} label={t.waitMode} />
+          <Switch checked={!s.octaveStrict} onChange={any => s.setMicSettings({ octaveStrict: !any })} label={t.octaveAny} />
+          <Switch checked={s.guideWithMic} onChange={guideWithMic => s.setMicSettings({ guideWithMic })} label={t.guideWithMic} />
+          <p className="muted small">{t.guideWithMicHint}</p>
           <div className="field">
             <span>{t.scoring}</span>
             <div className="group" title={t.pointsHint}>

@@ -212,6 +212,12 @@ function useKeyboardShortcuts(focused: boolean, setFocused: (value: boolean) => 
         setFocused(false)
         return
       }
+      if (target.tagName === 'INPUT' && e.key.startsWith('Arrow')) return
+      if (e.key === ' ' && target.matches('summary, .settings-panel button, .quick-controls button')) return
+      if (e.key === 'Escape' && useStore.getState().settingsOpen) {
+        useStore.getState().setSettingsOpen(false)
+        return
+      }
       if (editorKey(e)) {
         e.preventDefault()
         return
