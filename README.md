@@ -53,6 +53,10 @@ Built with React, TypeScript, PixiJS, Tone.js and Zustand. The original plan and
 - `src/state/store.ts`: state (Zustand) and persistence
 - `src/ui`: React components
 
+## Future ideas
+
+See [Ideas & Future Improvements](docs/IDEAS.md) for experiments in practice, song browsing and recording tutorials.
+
 ## Legal
 
 Otamaroll is an independent, unofficial project. It is not affiliated with Maywa Denki or CUBE Co., Ltd., nor sponsored or endorsed by them. Otamatone is a trademark of its owners; the name is used only to say which instrument the app works with.
