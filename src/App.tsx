@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Maximize, Check, ChevronDown, FolderOpen, Info, Pencil, X } from 'lucide-react'
+import type { LibrarySong } from './core/library'
 import { SongList } from './ui/SongList'
 import { About } from './ui/About'
 import { LogoLockup, LogoMark } from './ui/Logo'
@@ -19,7 +20,7 @@ import { RailwayView } from './ui/RailwayView'
 import { RotateHint } from './ui/RotateHint'
 import { TrackPicker } from './ui/TrackPicker'
 
-export default function App() {
+export default function App({ library, onLibrary }: { library: LibrarySong[]; onLibrary: (songs: LibrarySong[]) => void }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [parsed, setParsed] = useState<ParsedMidi | null>(null)
   const [calibrating, setCalibrating] = useState(false)
@@ -173,7 +174,7 @@ export default function App() {
 
       <PracticeResult />
       {calibrating && <Calibration onClose={() => setCalibrating(false)} />}
-      {songsOpen && <SongList onClose={() => setSongsOpen(false)} />}
+      {songsOpen && <SongList library={library} onLibrary={onLibrary} onClose={() => setSongsOpen(false)} />}
       {aboutOpen && <About onClose={() => setAboutOpen(false)} />}
       {parsed && <TrackPicker parsed={parsed} onPick={(i) => pick(parsed, i)} onCancel={() => setParsed(null)} />}
     </div>

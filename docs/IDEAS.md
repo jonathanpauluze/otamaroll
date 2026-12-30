@@ -18,10 +18,10 @@ The stem is a map of the instrument. Even an empty stretch helps players judge h
 
 ## Song library
 
-- Draw a miniature of each melody from its notes and offer a short audio preview.
-- Estimate difficulty from the speed of note changes and the distance between finger positions. Explain what makes a passage tricky.
+- Explain which jumps or quick passages contributed to a song’s difficulty estimate.
 - Add favourites and recently played songs.
-- Let players keep several imported or edited songs in a local library and export a backup.
+- Let players save their local library across sessions and export a backup.
+- Explore a portable song format (possible extensions include `.omata` and `.otamaroll`). Define versioning, metadata and backwards compatibility with existing JSON charts before choosing an extension.
 
 ## Content creation
 
