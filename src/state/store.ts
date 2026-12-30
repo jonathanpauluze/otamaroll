@@ -49,6 +49,8 @@ interface State {
   toleranceCents: number
   octaveStrict: boolean
   waitMode: boolean
+  /** Points, stars and records at the end of a song (off: just the hit count). */
+  points: boolean
   /** Keep the guide audible while the mic listens (headphones recommended). */
   guideWithMic: boolean
   guideTimbre: GuideTimbre
@@ -88,7 +90,7 @@ interface State {
   setSwitch: (pos: SwitchPos) => void
   setHideUnused: (on: boolean) => void
   setMicOn: (on: boolean) => void
-  setMicSettings: (patch: Partial<Pick<State, 'toleranceCents' | 'octaveStrict' | 'waitMode' | 'guideWithMic'>>) => void
+  setMicSettings: (patch: Partial<Pick<State, 'toleranceCents' | 'octaveStrict' | 'waitMode' | 'guideWithMic' | 'points'>>) => void
   setGuideTimbre: (timbre: GuideTimbre) => void
   setSettingsOpen: (open: boolean) => void
   setLang: (lang: LangPref) => void
@@ -150,6 +152,7 @@ export const useStore = create<State>()(
       toleranceCents: 40,
       octaveStrict: false,
       waitMode: false,
+      points: true,
       guideWithMic: false,
       guideTimbre: 'otamatone',
       settingsOpen: false,
@@ -335,6 +338,7 @@ export const useStore = create<State>()(
         toleranceCents: s.toleranceCents,
         octaveStrict: s.octaveStrict,
         waitMode: s.waitMode,
+        points: s.points,
         guideWithMic: s.guideWithMic,
         guideTimbre: s.guideTimbre,
         settingsOpen: s.settingsOpen,

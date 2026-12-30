@@ -14,7 +14,7 @@ Otamaroll is a free web app for playing along with songs on the [Otamatone](http
 ## Features
 
 - **Practice:** change the tempo from 25% to 150%, loop a section and start with a one-bar count-in. A guide melody plays along, with a sound modelled on a real Otamatone.
-- **Microphone scoring:** the app listens to your Otamatone and scores each note. It can also stop at each note and wait until you play it.
+- **Microphone scoring:** the app listens to your Otamatone and scores each note. Closer notes and long streaks earn more points; each song ends with 1 to 3 stars, your best score and a chart of how you played. Points can be turned off, and it can also stop at each note and wait until you play it.
 - **Calibration:** profiles for the Standard and Deluxe models, adjustable to your own instrument with a built-in tuner.
 - **Your songs:** open a MIDI file and it is transposed to a comfortable range, or write your own in the editor and export it as JSON. Nine public-domain melodies are included.
 - **Any screen:** works on desktop, tablet and phone, in English and Portuguese, with light and dark themes.
@@ -43,7 +43,8 @@ Built with React, TypeScript, PixiJS, Tone.js and Zustand. The original plan and
 - `src/core`: internal format (`Chart`), MIDI import, pitches/colours, transposition, layouts, profiles and the string model (`stemModel.ts`)
 - `src/audio/player.ts`: clock (the audio clock is the master) and guide scheduling
 - `src/audio/micPitch.ts`: microphone pitch detection (pitchy)
-- `src/core/scoring.ts`: note scoring (hit, miss, skipped, wait mode)
+- `src/core/scoring.ts`: note scoring (hit, miss, skipped, wait mode), points and stars
+- `src/core/records.ts`: best scores and recent attempts per song
 - `src/core/editor.ts`: note editing (grid, monophony, BPM, JSON, undo)
 - `src/editor/editorInput.ts`: mouse/touch and keyboard for the railway editor
 - `src/audio/timbre.ts`: guide timbres
@@ -58,7 +59,7 @@ Otamaroll is an independent, unofficial project. It is not affiliated with Maywa
 
 - **License:** the code is open source under the [MIT License](LICENSE). It does not cover the Otamatone trademark, which belongs to its owners.
 - **Songs:** the built-in melodies (`src/core/songs.ts`) are public-domain tunes written out for the app. Songs users open (MIDI/JSON) or create stay in their browser; their rights remain with their authors.
-- **Privacy:** microphone audio is analysed on the device and never recorded or sent. Settings, profiles and the last song live in the browser's storage.
+- **Privacy:** microphone audio is analysed on the device and never recorded or sent. Settings, profiles, best scores and the last song live in the browser's storage.
 - **AI assistance:** Otamaroll is built with the help of AI (Claude, by Anthropic). Much of the code and text was written with it; the ideas, decisions and testing are a person's, who reviews every change.
 - **Third-party software:** React, PixiJS, Tone.js, @tonejs/midi, pitchy and Zustand (MIT), Lucide icons (ISC).
 - The same information is shown in the app: the ⓘ button in the header on desktop, or Settings → About Otamaroll on phones. It also has its own link, `#about` (or `#sobre`).

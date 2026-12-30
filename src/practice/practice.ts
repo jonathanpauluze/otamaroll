@@ -1,7 +1,35 @@
 import { MicPitch } from '../audio/micPitch'
 import { player } from '../audio/player'
-import { Scorer, type NoteStatus, type ScoreSettings, type ScoreStats } from '../core/scoring'
+import { addAttempt, countsForRecord, loadRecords, saveRecords, songKey, type Attempt } from '../core/records'
+import { Scorer, starsFor, type NoteStatus, type ScoreSettings, type ScoreStats } from '../core/scoring'
 import type { Chart, ChartNote } from '../core/types'
+
+/** What the mic heard at a song time (fractional midi, or null for silence). */
+export interface VoiceSample {
+  t: number
+  midi: number | null
+}
+
+/** How a finished run went; kept until the next run starts. */
+export interface PracticeResult {
+  stats: ScoreStats
+  stars: 0 | 1 | 2 | 3
+  /** Points mode, outside wait mode: this run has a score. */
+  scored: boolean
+  /** The run covered the song and went into the history. */
+  counted: boolean
+  isBest: boolean
+  /** Best attempt before this one, if any. */
+  previousBest: Attempt | null
+  /** Song notes (transposed) with how each was judged, and the voice over them. */
+  targets: ChartNote[]
+  statuses: NoteStatus[]
+  voice: VoiceSample[]
+  octaveStrict: boolean
+}
+
+/** Gap between voice samples, in real seconds. */
+const SAMPLE_EVERY = 0.04
 
 export interface PracticeSnapshot {
   listening: boolean
@@ -12,6 +40,7 @@ export interface PracticeSnapshot {
   stats: ScoreStats | null
   /** Set when the song reached its end with the mic on. */
   ended: boolean
+  result: PracticeResult | null
 }
 
 export interface PracticeConfig {
@@ -19,6 +48,8 @@ export interface PracticeConfig {
   transpose: number
   settings: ScoreSettings
   waitMode: boolean
+  /** Points, stars and records (off: plain hit count). */
+  points: boolean
 }
 
 /**
@@ -37,8 +68,10 @@ export class Practice {
   private wasPlaying = false
   private lastEmit = 0
   private listeners = new Set<() => void>()
+  private voice: VoiceSample[] = []
+  private sinceSample = 0
 
-  private snap: PracticeSnapshot = { listening: false, detected: null, waiting: null, stats: null, ended: false }
+  private snap: PracticeSnapshot = { listening: false, detected: null, waiting: null, stats: null, ended: false, result: null }
 
   get snapshot() {
     return this.snap
@@ -64,7 +97,8 @@ export class Practice {
     if (notesChanged) {
       this.targets = config.chart.notes.map((n) => ({ ...n, midi: n.midi + config.transpose }))
       this.scorer = new Scorer(this.targets, config.settings)
-      this.update({ waiting: null, ended: false })
+      this.voice = []
+      this.update({ waiting: null, ended: false, result: null })
     } else {
       this.scorer?.setSettings(config.settings)
     }
@@ -80,6 +114,7 @@ export class Practice {
     await mic.start()
     this.mic = mic
     this.scorer?.resetFrom(0)
+    this.voice = []
     this.lastNow = performance.now()
     this.lastT = player.visualTime()
     this.update({ listening: true, ended: false, stats: this.scorer?.stats() ?? null })
@@ -100,7 +135,8 @@ export class Practice {
   /** Clears the score (new attempt). */
   restart() {
     this.scorer?.resetFrom(0)
-    this.update({ ended: false, waiting: null, stats: this.scorer?.stats() ?? null })
+    this.voice = []
+    this.update({ ended: false, result: null, waiting: null, stats: this.scorer?.stats() ?? null })
   }
 
   dismissResult() {
@@ -109,17 +145,26 @@ export class Practice {
 
   private tick(now: number) {
     if (!this.mic || !this.scorer || !this.config) return
-    const dt = Math.min(0.1, (now - this.lastNow) / 1000)
+    const elapsed = (now - this.lastNow) / 1000
+    const dt = Math.min(0.1, elapsed)
     this.lastNow = now
     const reading = this.mic.read()
     const detected = reading ? reading.midi : null
     let t = player.visualTime()
     const playing = player.isPlaying
 
+    // At its natural end the player runs a little past the last note, then parks the
+    // clock at the song's end: that step back is not a seek.
+    const naturalEnd = this.wasPlaying && !playing && t >= player.duration - 1e-3
     // Seek back or loop restart: judge that part again.
-    if (t < this.lastT - 0.25) this.scorer.resetFrom(t)
+    if (!naturalEnd && t < this.lastT - 0.25) {
+      this.scorer.resetFrom(t)
+      this.voice = this.voice.filter((v) => v.t < t)
+    }
     // Seek forward, or playback (re)started: what is behind was not played.
-    if (t > this.lastT + 0.25 || (playing && !this.wasPlaying)) this.scorer.skipBefore(t)
+    // A slow frame moves the clock by its own length: only a bigger jump is a seek.
+    const expected = this.wasPlaying ? elapsed * player.currentRate : 0
+    if (t > this.lastT + expected + 0.25 || (playing && !this.wasPlaying)) this.scorer.skipBefore(t)
     this.lastT = t
 
     let waiting = this.snap.waiting
@@ -137,6 +182,11 @@ export class Practice {
 
     if (playing || waiting !== null) {
       this.scorer.update(t, detected, dt, player.currentRate, waiting !== null)
+      this.sinceSample += dt
+      if (this.sinceSample >= SAMPLE_EVERY) {
+        this.sinceSample = 0
+        this.voice.push({ t, midi: detected })
+      }
     }
 
     if (waiting !== null && this.scorer.status[waiting] === 'hit') {
@@ -146,16 +196,49 @@ export class Practice {
 
     // Natural end of the song (not a pause, not a hold).
     let ended = this.snap.ended
-    if (this.wasPlaying && !player.isPlaying && waiting === null && t >= player.duration - 1e-3) {
+    let result = this.snap.result
+    if (naturalEnd && waiting === null) {
       ended = this.scorer.stats().judged > 0
+      if (ended) result = this.finish()
     }
     this.wasPlaying = player.isPlaying
 
     const changed = ended !== this.snap.ended || waiting !== this.snap.waiting
-    this.snap = { ...this.snap, detected, waiting, ended }
+    this.snap = { ...this.snap, detected, waiting, ended, result }
     if (changed || now - this.lastEmit > 90) {
       this.lastEmit = now
       this.update({ stats: this.scorer.stats() })
+    }
+  }
+
+  /** Builds the result of a run that reached the end, and records it. */
+  private finish(): PracticeResult {
+    const scorer = this.scorer!
+    const config = this.config!
+    const stats = scorer.stats()
+    const stars = starsFor(stats.percent)
+    const scored = config.points && !config.waitMode
+    const counted = scored && countsForRecord(stats.judged, stats.total)
+    const key = songKey(config.chart.notes)
+    const records = loadRecords()
+    const previousBest = records[key]?.best ?? null
+    let isBest = false
+    if (counted) {
+      const added = addAttempt(records, key, { score: stats.score, percent: stats.percent, stars, at: Date.now() })
+      saveRecords(added.records)
+      isBest = added.isBest
+    }
+    return {
+      stats,
+      stars,
+      scored,
+      counted,
+      isBest,
+      previousBest,
+      targets: this.targets,
+      statuses: [...scorer.status],
+      voice: this.voice,
+      octaveStrict: config.settings.octaveStrict,
     }
   }
 

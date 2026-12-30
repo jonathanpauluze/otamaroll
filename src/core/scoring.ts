@@ -38,6 +38,31 @@ export interface ScoreStats {
   bestStreak: number
   /** 0..100, over judged notes. */
   percent: number
+  /** Points: each hit is worth 50–100 by how close it was, times the combo multiplier. */
+  score: number
+  /** Combo multiplier the next hit gets (1–4). */
+  multiplier: number
+}
+
+/** Hits in a row needed for each step of the multiplier. */
+export const COMBO_STEP = 8
+export const MAX_MULTIPLIER = 4
+
+export function multiplierFor(streak: number) {
+  return Math.min(MAX_MULTIPLIER, 1 + Math.floor(streak / COMBO_STEP))
+}
+
+/** Points for one hit: 100 dead on, 50 at the edge of the tolerance. */
+export function hitPoints(centsOff: number, toleranceCents: number) {
+  const accuracy = 1 - Math.min(1, Math.abs(centsOff) / Math.max(1, toleranceCents))
+  return Math.round(50 + 50 * accuracy)
+}
+
+/** Percent of notes hit needed for 1, 2 and 3 stars. */
+export const STAR_THRESHOLDS = [50, 75, 90] as const
+
+export function starsFor(percent: number): 0 | 1 | 2 | 3 {
+  return STAR_THRESHOLDS.filter((p) => percent >= p).length as 0 | 1 | 2 | 3
 }
 
 /**
@@ -47,6 +72,11 @@ export interface ScoreStats {
 export class Scorer {
   readonly status: NoteStatus[]
   private run: number[]
+  /** Sum of |cents off| over the frames of the current run (for the hit's accuracy). */
+  private runCents: number[]
+  private runFrames: number[]
+  /** Points each note earned (0 unless hit). */
+  readonly points: number[]
   private targets: ChartNote[]
   private settings: ScoreSettings
   private streak = 0
@@ -57,6 +87,9 @@ export class Scorer {
     this.settings = settings
     this.status = targets.map(() => 'pending')
     this.run = targets.map(() => 0)
+    this.runCents = targets.map(() => 0)
+    this.runFrames = targets.map(() => 0)
+    this.points = targets.map(() => 0)
   }
 
   setSettings(settings: ScoreSettings) {
@@ -84,15 +117,23 @@ export class Scorer {
       }
       if (detected !== null && pitchMatches(detected, n.midi, this.settings)) {
         this.run[i] += dtReal
+        this.runCents[i] += Math.abs(pitchDistance(detected, n.midi, this.settings.octaveStrict)) * 100
+        this.runFrames[i]++
         // Very short notes (fast passages) need less hold, but at least 30 ms.
         const need = holding
           ? this.settings.holdMs / 1000
           : Math.max(0.03, Math.min(this.settings.holdMs / 1000, (n.duration / rate) * 0.5))
         if (this.run[i] >= need) this.judge(i, 'hit')
       } else {
-        this.run[i] = 0
+        this.clearRun(i)
       }
     }
+  }
+
+  private clearRun(i: number) {
+    this.run[i] = 0
+    this.runCents[i] = 0
+    this.runFrames[i] = 0
   }
 
   /** First note that reached the hit line but was not played yet (wait mode). */
@@ -113,12 +154,14 @@ export class Scorer {
     }
   }
 
-  /** Clears judgements from song time `t` on (seek back, loop restart). */
+  /** Clears judgements from song time `t` on (seek back, loop restart); from the top, a new attempt. */
   resetFrom(t: number) {
+    if (!this.targets.length || t <= this.targets[0].time) this.bestStreak = 0
     for (let i = 0; i < this.targets.length; i++) {
       if (this.targets[i].time + this.targets[i].duration >= t) {
         this.status[i] = 'pending'
-        this.run[i] = 0
+        this.points[i] = 0
+        this.clearRun(i)
       }
     }
     this.streak = 0
@@ -127,9 +170,12 @@ export class Scorer {
   stats(): ScoreStats {
     let hits = 0
     let misses = 0
-    for (const s of this.status) {
+    let score = 0
+    for (let i = 0; i < this.status.length; i++) {
+      const s = this.status[i]
       if (s === 'hit') hits++
       else if (s === 'miss') misses++
+      score += this.points[i]
     }
     const judged = hits + misses
     return {
@@ -140,12 +186,16 @@ export class Scorer {
       streak: this.streak,
       bestStreak: this.bestStreak,
       percent: judged ? Math.round((hits / judged) * 100) : 0,
+      score,
+      multiplier: multiplierFor(this.streak),
     }
   }
 
   private judge(i: number, s: 'hit' | 'miss') {
     this.status[i] = s
     if (s === 'hit') {
+      const cents = this.runFrames[i] ? this.runCents[i] / this.runFrames[i] : 0
+      this.points[i] = hitPoints(cents, this.settings.toleranceCents) * multiplierFor(this.streak)
       this.streak++
       this.bestStreak = Math.max(this.bestStreak, this.streak)
     } else {

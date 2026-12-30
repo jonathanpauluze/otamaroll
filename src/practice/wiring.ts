@@ -12,6 +12,7 @@ function configure(s: S) {
     transpose: s.transpose,
     settings: { toleranceCents: s.toleranceCents, octaveStrict: s.octaveStrict, holdMs: 80 },
     waitMode: s.waitMode,
+    points: s.points,
   })
   // The mic would hear the guide from the speakers and count it as the player.
   player.setGuideSuppressed(s.micOn && !s.guideWithMic)
@@ -41,6 +42,7 @@ export function wirePractice() {
       s.toleranceCents !== prev.toleranceCents ||
       s.octaveStrict !== prev.octaveStrict ||
       s.waitMode !== prev.waitMode ||
+      s.points !== prev.points ||
       s.micOn !== prev.micOn ||
       s.guideWithMic !== prev.guideWithMic
     ) {
