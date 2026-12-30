@@ -1,5 +1,6 @@
+import { readProjects } from '../core/projects'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowRight, Files, FolderOpen, Headphones, Square, FilePlus2 } from 'lucide-react'
+import { ArrowRight, Files, FolderOpen, Headphones, Pencil, Square, FilePlus2 } from 'lucide-react'
 import { describeSong, readLibrary, supportedSong, type LibrarySong } from '../core/library'
 import { noteColor, noteNameWithOctave } from '../core/pitch'
 import { loadRecords, songKey } from '../core/records'
@@ -51,7 +52,13 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
   const custom = !builtin.some(song => song.key === current && song.chart.title === saved.title)
   const marked = useStore(s => s.loopA !== null)
   const resume = practised || position > 0 || !!bestScore || custom || marked
-  const [local, setLocal] = useState(library.length > 0 && library.some(s => s.key === current))
+  const projectId = useStore(s => s.projectId)
+  const [projects] = useState(() => {
+    try { return readProjects() } catch { return null }
+  })
+  type Source = 'builtin' | 'files' | 'projects'
+  const [source, setSource] = useState<Source>(projectId ? 'projects' : library.some(s => s.key === current) ? 'files' : 'builtin')
+  const local = source === 'files'
   const [limit, setLimit] = useState(50)
   const [query, setQuery] = useState('')
   const [errors, setErrors] = useState<string[]>([])
@@ -62,7 +69,7 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
   const job = useRef<AbortController | null>(null)
   const preview = useSongPreview()
   const canPickFolder = 'webkitdirectory' in document.createElement('input')
-  const songs = local ? library : builtin
+  const songs = source === 'projects' ? [] : local ? library : builtin
   const filter = query.trim().toLocaleLowerCase()
   const matches = songs.filter(s => [s.chart.title, s.chart.artist, s.source].join(' ').toLocaleLowerCase().includes(filter))
 
@@ -95,9 +102,9 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
     }
   }
 
-  function switchList(next: boolean) {
+  function switchList(next: Source) {
     preview.stop()
-    setLocal(next)
+    setSource(next)
     setLimit(50)
     setQuery('')
   }
@@ -125,9 +132,34 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
           </button>
         )}
         <div className="song-sources">
-          <button aria-pressed={!local} onClick={() => switchList(false)}>{t.included}</button>
-          <button aria-pressed={local} onClick={() => switchList(true)}>{t.myFiles}{library.length ? ' (' + library.length + ')' : ''}</button>
+          <button aria-pressed={source === 'builtin'} onClick={() => switchList('builtin')}>{t.included}</button>
+          <button aria-pressed={local} onClick={() => switchList('files')}>{t.myFiles}{library.length ? ' (' + library.length + ')' : ''}</button>
+          <button aria-pressed={source === 'projects'} onClick={() => switchList('projects')}>{t.projects}{projects?.length ? ' (' + projects.length + ')' : ''}</button>
         </div>
+        {source === 'projects' && <>
+          <p className="muted small">{!projects ? t.projectsFailed : projects.length ? t.projectHint : t.emptyProjects}</p>
+          <ul className="song-list projects">
+            {projects?.map(({ id, chart, updated }) => {
+              function open(edit: boolean) {
+                if (id !== projectId || JSON.stringify(chart) !== JSON.stringify(saved)) loadChart(chart, null, id)
+                if (edit) useStore.getState().setEditing(true)
+                onChoose()
+              }
+              return (
+                <li key={id}>
+                  <button className="song" onClick={() => open(false)}>
+                    <Melody chart={chart} />
+                    <span className="song-info">
+                      <span className="song-name">{chart.title || t.untitled}</span>
+                      <span className="song-meta muted">{new Date(updated).toLocaleString(lang)} · {chart.bpm} BPM</span>
+                    </span>
+                  </button>
+                  <button aria-label={t.edit + ' · ' + (chart.title || t.untitled)} onClick={() => open(true)}><Pencil size={16} />{t.edit}</button>
+                </li>
+              )
+            })}
+          </ul>
+        </>}
         {local && <>
           <p className="muted small">{t.localHint}</p>
           <div className="song-import">
@@ -146,7 +178,7 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
         <ul className="song-list">
           {matches.slice(0, limit).map(song => {
             const { chart, key, range, source, id } = song
-            const isCurrent = resume && current === key && chart.title === saved.title
+            const isCurrent = !projectId && resume && current === key && chart.title === saved.title
             const best = records[key]?.best
             const playing = preview.playing === id
             return (

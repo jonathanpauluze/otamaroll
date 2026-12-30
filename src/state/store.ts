@@ -31,6 +31,8 @@ interface State {
   inLibrary: boolean
   practised: boolean
   chart: Chart
+  projectId: string | null
+  editProjectId: string | null
   transpose: number
   rate: number
   /** Pixels per second of song time (horizontal zoom). */
@@ -72,7 +74,7 @@ interface State {
   /** The chart as it was when editing started (for Cancel). */
   editBackup: Chart | null
 
-  loadChart: (chart: Chart, notice?: string | null) => void
+  loadChart: (chart: Chart, notice?: string | null, projectId?: string | null) => void
   setTranspose: (semitones: number) => void
   autoTranspose: () => void
   setRate: (rate: number) => void
@@ -138,6 +140,8 @@ export const useStore = create<State>()(
   persist(
     (set, get) => ({
       chart: demoChart(),
+      projectId: null,
+      editProjectId: null,
       inLibrary: true,
       practised: false,
       transpose: 0,
@@ -172,14 +176,14 @@ export const useStore = create<State>()(
       canRedo: false,
       editBackup: null,
 
-      loadChart: (chart, notice = null) => {
+      loadChart: (chart, notice = null, projectId = null) => {
         player.setChart(chart)
         if (get().editing) player.setTailRoom(editTail(chart))
         const p = activeProfile(get())
         const transpose = autoFitShift(chart.notes, comfortRange(p), activeRange(p))
         player.setTranspose(transpose)
         history.clear()
-        set({ chart, transpose, practised: false, loopA: null, loopB: null, notice, selected: null, canUndo: false, canRedo: false })
+        set({ chart, projectId, transpose, practised: false, loopA: null, loopB: null, notice, selected: null, canUndo: false, canRedo: false })
       },
       setTranspose: (transpose) => {
         player.setTranspose(transpose)
@@ -265,14 +269,14 @@ export const useStore = create<State>()(
           get().clearLoop()
         }
         player.setTailRoom(editing ? editTail(get().chart) : 0)
-        set({ editing, selected: null, editBackup: editing ? get().chart : null })
+        set({ editing, selected: null, editProjectId: editing ? get().projectId : null, editBackup: editing ? get().chart : null })
       },
       cancelEditing: () => {
         const backup = get().editBackup
         if (backup && backup !== get().chart) {
           player.updateChart(backup)
           history.clear()
-          set({ chart: backup, canUndo: false, canRedo: false })
+          set({ chart: backup, projectId: get().editProjectId, canUndo: false, canRedo: false })
         }
         get().setEditing(false)
       },
@@ -281,7 +285,7 @@ export const useStore = create<State>()(
       setLang: (lang) => {
         // A built-in song follows the language (a user's chart keeps its title).
         const { chart } = get()
-        const song = SONGS.find((x) => x.title['pt-BR'] === chart.title || x.title.en === chart.title)
+        const song = !get().projectId && SONGS.find((x) => x.title['pt-BR'] === chart.title || x.title.en === chart.title)
         set(song ? { lang, chart: { ...chart, title: song.title[resolveLang(lang)] } } : { lang })
       },
       setTheme: (theme) => set({ theme }),
@@ -333,6 +337,7 @@ export const useStore = create<State>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         chart: s.chart,
+        projectId: s.projectId,
         practised: s.practised,
         transpose: s.transpose,
         rate: s.rate,

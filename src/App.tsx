@@ -1,3 +1,4 @@
+import { saveProject } from './core/projects'
 import { cancelSelection, playSelection, useLoopEditor } from './state/loopEditor'
 import { LoopBar } from './ui/LoopEditor'
 import { useEffect, useRef, useState } from 'react'
@@ -66,6 +67,19 @@ export default function App({ library, onLibrary }: { library: LibrarySong[]; on
     setEditing(true)
     loadChart(blank)
     enterTrack()
+  }
+
+  function finishEdit() {
+    const { chart, projectId } = useStore.getState()
+    try {
+      const id = saveProject(chart, projectId)
+      useStore.setState({ projectId: id })
+    } catch {
+      alert(t.saveFailed)
+      return
+    }
+    setEditing(false)
+    previous.current = null
   }
 
   function cancelEdit() {
@@ -152,7 +166,7 @@ export default function App({ library, onLibrary }: { library: LibrarySong[]; on
               <button className="tb" onClick={cancelEdit} aria-label={t.cancelEdit} data-tip={t.cancelEditHint} data-tip-pos="bottom" data-tip-align="end">
                 <X size={18} /> <span className="tb-label">{t.cancelEdit}</span>
               </button>
-              <button className="tb on" onClick={() => { setEditing(false); previous.current = null }} aria-label={t.done} data-tip={t.doneHint} data-tip-pos="bottom" data-tip-align="end">
+              <button className="tb on" onClick={finishEdit} aria-label={t.done} data-tip={t.doneHint} data-tip-pos="bottom" data-tip-align="end">
                 <Check size={18} /> <span className="tb-label">{t.done}</span>
               </button>
             </>
