@@ -1,16 +1,19 @@
+@import '@fontsource-variable/dm-sans/index.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+
 :root {
   /* Taken from the instrument: a black stem on a white head, over warm paper. */
-  --bg: #f4f3ef;
-  --panel: #ffffff;
-  --panel-2: #f0efea;
-  --ink: #1f1f23;
-  --muted: #6b6b72;
-  --line: #e0ded7;
-  --line-strong: #b9b6ad;
-  --accent: #1f1f23;
-  --accent-ink: #ffffff;
-  --on: #e9e8e2;
-  --on-line: #1f1f23;
+  --bg: #faf7ee;
+  --panel: #eeeae0;
+  --panel-2: #fffdf7;
+  --ink: #282622;
+  --muted: #68635a;
+  --line: #d3cec1;
+  --line-strong: #a59e8f;
+  --accent: #282622;
+  --accent-ink: #eeeae0;
+  --on: #e1dbcc;
+  --on-line: #282622;
   --warn-bg: #fff4d6;
   --warn-line: #efd890;
   --warn-ink: #7a5a00;
@@ -22,25 +25,29 @@
   --shadow: rgba(0, 0, 0, 0.16);
   --hud-bg: rgba(255, 255, 255, 0.92);
   --star: #e0a000;
+  --key: #fffdf7;
+  --key-edge: #b9b2a4;
+  --play: #fa704b;
+  --play-edge: #b44327;
   color-scheme: light;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'DM Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
 }
 
 :root[data-theme='dark'] {
-  --bg: #17171a;
-  --panel: #1f1f23;
-  --panel-2: #26262b;
-  --ink: #ececee;
-  --muted: #9b9ba3;
-  --line: #34343a;
-  --line-strong: #52525a;
-  --accent: #ececee;
-  --accent-ink: #17171a;
-  --on: #303036;
-  --on-line: #ececee;
+  --bg: #191918;
+  --panel: #272725;
+  --panel-2: #363633;
+  --ink: #f6f3e9;
+  --muted: #bbb8ae;
+  --line: #43433f;
+  --line-strong: #65655f;
+  --accent: #f6f3e9;
+  --accent-ink: #191918;
+  --on: #484842;
+  --on-line: #f6f3e9;
   --warn-bg: #3a3220;
   --warn-line: #5c4c24;
   --warn-ink: #f0d58a;
@@ -51,7 +58,11 @@
   --backdrop: rgba(0, 0, 0, 0.55);
   --star: #f5c84a;
   --shadow: rgba(0, 0, 0, 0.5);
-  --hud-bg: rgba(31, 31, 35, 0.92);
+  --hud-bg: rgba(39, 39, 37, 0.92);
+  --key: #3a3a37;
+  --key-edge: #10100f;
+  --play: #ff805a;
+  --play-edge: #a64223;
   color-scheme: dark;
 }
 
@@ -74,6 +85,7 @@ button {
   gap: 6px;
   font: inherit;
   font-size: 14px;
+  font-weight: 550;
   min-height: 36px;
   min-width: 36px;
   padding: 0 12px;
@@ -260,6 +272,12 @@ button.song-picker svg {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+.transport .time,
+.tempo b,
+select.tempo-pick {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
 }
 .transport .time {
   font-variant-numeric: tabular-nums;
@@ -1513,4 +1531,38 @@ button.switch:focus-visible .switch-track {
   height: 44px;
   background: transparent;
   border: 0;
+}
+
+/* Raised transport and toolbar keys. Keep the pitch colours exclusive to the score. */
+.topbar .tb,
+.controls button.icon,
+.controls .tempo-pick {
+  border-radius: 9px;
+  background: var(--key);
+  border-color: var(--line);
+  box-shadow: inset 0 1px rgb(255 255 255 / 12%), 0 2px var(--key-edge);
+}
+.controls button.primary {
+  background: var(--play);
+  color: #281c17;
+  border-color: var(--play);
+  box-shadow: inset 0 1px rgb(255 255 255 / 28%), 0 2px var(--play-edge);
+}
+.controls button.icon.mic-on {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+@media (hover: hover) {
+  .topbar .tb:hover,
+  .controls button.icon:hover,
+  .controls .tempo-pick:hover {
+    border-color: var(--muted);
+  }
+}
+.topbar .tb:active,
+.controls button.icon:active,
+.controls .tempo-pick:active {
+  translate: 0 2px;
+  box-shadow: inset 0 1px 2px var(--shadow);
 }

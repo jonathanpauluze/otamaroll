@@ -52,8 +52,8 @@ interface NoteSprite {
 
 /** Railway colors per theme (note colors stay the same in both). */
 const PALETTES = {
-  light: { bg: 0xf4f3ef, line: 0x6b6b6b, bar: 0x2f2f33, frame: 0xffffff, frameLine: 0xcfcdc6, stem: 0x26262b, ink: 0x1f1f23, ring: 0xffffff, loop: 0x5a78e6 },
-  dark: { bg: 0x17171a, line: 0x9a9aa2, bar: 0xd6d6dc, frame: 0x26262b, frameLine: 0x3c3c43, stem: 0x0c0c0e, ink: 0xececee, ring: 0xffffff, loop: 0x7896ff },
+  light: { bg: 0xfaf7ee, line: 0x6f6b61, bar: 0x2f2f33, frame: 0xeeeae0, frameLine: 0xc3bcac, stem: 0x26262b, ink: 0x1f1f23, ring: 0xffffff, loop: 0x5a78e6 },
+  dark: { bg: 0x191918, line: 0xaaa89f, bar: 0xd6d6dc, frame: 0x363633, frameLine: 0x52524c, stem: 0x0c0c0e, ink: 0xf6f3e9, ring: 0xffffff, loop: 0x7896ff },
 }
 type Palette = (typeof PALETTES)['light']
 
