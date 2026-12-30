@@ -42,7 +42,7 @@ export function SettingsPanel({ onCalibrate, onAbout, onLesson }: { onLesson: ()
         <button className="lesson-link" onClick={onLesson}><CirclePlay size={17} />{t.howToPlay}</button>
         <Section title={t.practice} initiallyOpen>
           <div className="only-short"><TempoControl /></div>
-          {s.settingsOpen && <LoopControl />}
+          {s.settingsOpen && !s.inLibrary && <LoopControl />}
           <Switch checked={s.countIn} onChange={s.setCountIn} label={t.countIn} />
           <label className="field">
             <span>{t.zoom}</span>
@@ -184,7 +184,7 @@ export function SettingsPanel({ onCalibrate, onAbout, onLesson }: { onLesson: ()
           </label>
         </Section>
 
-        <p className="muted small shortcuts only-wide">{t.shortcuts}</p>
+        {!s.inLibrary && <p className="muted small shortcuts only-wide">{t.shortcuts}</p>}
         <button className="ghost about-link only-short" onClick={onAbout}>
           <Info size={16} /> {t.about}
         </button>

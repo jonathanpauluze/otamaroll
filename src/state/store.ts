@@ -28,6 +28,8 @@ export const ZOOM_MIN = 60
 export const ZOOM_MAX = 600
 
 interface State {
+  inLibrary: boolean
+  practised: boolean
   chart: Chart
   transpose: number
   rate: number
@@ -136,6 +138,8 @@ export const useStore = create<State>()(
   persist(
     (set, get) => ({
       chart: demoChart(),
+      inLibrary: true,
+      practised: false,
       transpose: 0,
       rate: 1,
       // Phones show less railway: a tighter default zoom keeps a few seconds in view.
@@ -175,7 +179,7 @@ export const useStore = create<State>()(
         const transpose = autoFitShift(chart.notes, comfortRange(p), activeRange(p))
         player.setTranspose(transpose)
         history.clear()
-        set({ chart, transpose, loopA: null, loopB: null, notice, selected: null, canUndo: false, canRedo: false })
+        set({ chart, transpose, practised: false, loopA: null, loopB: null, notice, selected: null, canUndo: false, canRedo: false })
       },
       setTranspose: (transpose) => {
         player.setTranspose(transpose)
@@ -329,6 +333,7 @@ export const useStore = create<State>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         chart: s.chart,
+        practised: s.practised,
         transpose: s.transpose,
         rate: s.rate,
         zoom: s.zoom,
@@ -346,15 +351,14 @@ export const useStore = create<State>()(
         points: s.points,
         guideWithMic: s.guideWithMic,
         guideTimbre: s.guideTimbre,
-        settingsOpen: s.settingsOpen,
+
         lang: s.lang,
         theme: s.theme,
         grid: s.grid,
       }),
       onRehydrateStorage: () => (s) => {
         if (!s) return
-        // On phones the panel is a sheet over the railway: never start with it open.
-        if (isCompact()) s.settingsOpen = false
+        s.settingsOpen = false
         player.setChart(s.chart)
         player.setTranspose(s.transpose)
         player.setRate(s.rate)

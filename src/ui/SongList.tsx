@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { Files, FolderOpen, Play, Square, X } from 'lucide-react'
+import { ArrowRight, Files, FolderOpen, Headphones, Square, FilePlus2 } from 'lucide-react'
 import { describeSong, readLibrary, supportedSong, type LibrarySong } from '../core/library'
 import { noteColor, noteNameWithOctave } from '../core/pitch'
 import { loadRecords, songKey } from '../core/records'
@@ -8,11 +8,12 @@ import { formatNumber, getLang, t } from '../i18n'
 import { useStore } from '../state/store'
 import { formatTime } from './usePlayback'
 import { useSongPreview } from './useSongPreview'
-import { onModalScroll } from './modal'
+import { player } from '../audio/player'
 import { Stars } from './Stars'
 
-function Melody({ song }: { song: LibrarySong }) {
-  const notes = song.chart.notes.slice(0, 14)
+function Melody({ chart }: { chart: LibrarySong['chart'] }) {
+  if (!chart.notes.length) return null
+  const notes = chart.notes.slice(0, 14)
   const last = notes[notes.length - 1]
   const scale = 86 / (last.time + last.duration - notes[0].time)
   const low = Math.min(...notes.map(n => n.midi))
@@ -31,17 +32,25 @@ function Melody({ song }: { song: LibrarySong }) {
 interface Props {
   library: LibrarySong[]
   onLibrary: (songs: LibrarySong[]) => void
-  onClose: () => void
+  onChoose: () => void
+  onImport: () => void
+  onCreate: () => void
 }
 
-export function SongList({ library, onLibrary, onClose }: Props) {
-  const chart = useStore(s => s.chart)
-  const current = useMemo(() => songKey(chart.notes), [chart])
+export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: Props) {
+  const saved = useStore(s => s.chart)
+  const practised = useStore(s => s.practised)
+  const current = useMemo(() => songKey(saved.notes), [saved])
   const loadChart = useStore(s => s.loadChart)
   const lang = getLang()
   const showRecords = useStore(s => s.points)
   const records = useMemo(() => showRecords ? loadRecords() : {}, [showRecords])
   const builtin = useMemo(() => SONGS.map(s => describeSong(songChart(s, lang), s.id)), [lang])
+  const bestScore = records[current]?.best
+  const position = Math.min(player.duration, Math.max(0, player.visualTime()))
+  const custom = !builtin.some(song => song.key === current && song.chart.title === saved.title)
+  const marked = useStore(s => s.loopA !== null)
+  const resume = practised || position > 0 || !!bestScore || custom || marked
   const [local, setLocal] = useState(library.length > 0 && library.some(s => s.key === current))
   const [limit, setLimit] = useState(50)
   const [query, setQuery] = useState('')
@@ -57,11 +66,6 @@ export function SongList({ library, onLibrary, onClose }: Props) {
   const filter = query.trim().toLocaleLowerCase()
   const matches = songs.filter(s => [s.chart.title, s.chart.artist, s.source].join(' ').toLocaleLowerCase().includes(filter))
 
-  useEffect(() => {
-    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', escape)
-    return () => document.removeEventListener('keydown', escape)
-  }, [onClose])
   useEffect(() => () => job.current?.abort(), [])
 
   async function importFiles(event: ChangeEvent<HTMLInputElement>) {
@@ -99,12 +103,27 @@ export function SongList({ library, onLibrary, onClose }: Props) {
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal songs" onScroll={onModalScroll} role="dialog" aria-modal="true" aria-label={t.songsTitle} onClick={e => e.stopPropagation()}>
-        <div className="modal-head">
-          <h2>{t.songsTitle}</h2>
-          <button className="ghost icon-only" onClick={onClose} aria-label={t.close}><X size={20} /></button>
+    <main className="library">
+      <div className="shelf">
+        <div className="library-heading">
+          <h1>{t.songsTitle}</h1>
+          <div className="library-actions">
+            <button title={t.openHint} onClick={() => { preview.stop(); onImport() }}><FolderOpen size={17} />{t.importSong}</button>
+            <button onClick={() => { preview.stop(); onCreate() }}><FilePlus2 size={17} />{t.createSong}</button>
+          </div>
         </div>
+        {resume && (
+          <button className="resume-song" onClick={onChoose}>
+            <Melody chart={saved} />
+            <span className="resume-name">
+              <span>{practised || position > 0 || bestScore ? t.resumePractice : t.lastSong}</span>
+              <strong>{saved.title || t.untitled}</strong>
+            </span>
+            {bestScore && <span className="resume-score"><Stars count={bestScore.stars} size={15} /> {formatNumber(bestScore.score)} {t.pts}</span>}
+            {player.duration > 0 && <span className="resume-time">{formatTime(position)} / {formatTime(player.duration)}</span>}
+            <span className="resume-arrow"><ArrowRight size={21} /></span>
+          </button>
+        )}
         <div className="song-sources">
           <button aria-pressed={!local} onClick={() => switchList(false)}>{t.included}</button>
           <button aria-pressed={local} onClick={() => switchList(true)}>{t.myFiles}{library.length ? ' (' + library.length + ')' : ''}</button>
@@ -127,17 +146,17 @@ export function SongList({ library, onLibrary, onClose }: Props) {
         <ul className="song-list">
           {matches.slice(0, limit).map(song => {
             const { chart, key, range, source, id } = song
-            const isCurrent = current === key
+            const isCurrent = resume && current === key && chart.title === saved.title
             const best = records[key]?.best
             const playing = preview.playing === id
             return (
               <li key={id} className={isCurrent ? 'current' : ''}>
                 <button className="song" aria-current={isCurrent} onClick={() => {
                   preview.stop()
-                  loadChart(chart, song.dropped ? t.droppedNotice(song.dropped) : null)
-                  onClose()
+                  if (!isCurrent) loadChart(chart, song.dropped ? t.droppedNotice(song.dropped) : null)
+                  onChoose()
                 }}>
-                  <Melody song={song} />
+                  <Melody chart={chart} />
                   <span className="song-info">
                     <span className="song-name">{chart.title}
                       {best && <span className="song-best" title={t.bestScore + ' ' + formatNumber(best.score) + ' ' + t.pts}><Stars count={best.stars} size={13} /></span>}
@@ -150,9 +169,9 @@ export function SongList({ library, onLibrary, onClose }: Props) {
                     </span>
                   </span>
                 </button>
-                <button className="song-preview" aria-label={(playing ? t.stopSong : t.previewSong) + ' · ' + chart.title}
+                <button className="song-preview" title={playing ? t.stopSong : t.previewSong} aria-label={(playing ? t.stopSong : t.previewSong) + ' · ' + chart.title}
                   aria-pressed={playing} onClick={() => void preview.toggle(song)}>
-                  {playing ? <Square size={14} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
+                  {playing ? <Square size={14} fill="currentColor" /> : <Headphones size={17} />}
                 </button>
               </li>
             )
@@ -160,6 +179,6 @@ export function SongList({ library, onLibrary, onClose }: Props) {
         </ul>
         {matches.length > limit && <button onClick={() => setLimit(limit + 50)}>{t.moreSongs} ({matches.length - limit})</button>}
       </div>
-    </div>
+    </main>
   )
 }

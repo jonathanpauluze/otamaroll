@@ -21,7 +21,9 @@ Otamaroll is a free web app for playing along with songs on the [Otamatone](http
 
 ## Browse local music
 
-Click the song title and choose **My files**. Open a folder (including subfolders) or select several files on devices without a folder picker. The browser reads MIDI files and version 1 Otamaroll JSON charts locally. Each non-percussion MIDI track gets its own entry. Search by title or path, or use the play button to preview up to six seconds without replacing the current song.
+Choose a song on the home screen to open the railway paused. Returning to the library pauses playback and switches off the microphone. Reopening the same song preserves your position and loop during the session. You can also import a single file or create a song from scratch.
+
+To browse local songs, choose **My files** on the home screen. Open a folder (including subfolders) or select several files on devices without a folder picker. The browser reads MIDI files and version 1 Otamaroll JSON charts locally. Each non-percussion MIDI track gets its own entry. Search by title or path, or use the headphones button to preview up to six seconds without replacing the current song.
 
 The list lasts until you reload or close the tab. Importing the same relative path again updates its entries. Difficulty is an estimate based on pitch jumps and time between notes at the original tempo.
 

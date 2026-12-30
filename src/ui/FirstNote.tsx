@@ -33,7 +33,7 @@ function middleNote() {
 
 // An isolated visual clock lets the lesson use the actual railway without
 // changing the user's chart, loop, transport position or score.
-export function FirstNote({ onExit }: { onExit: (calibrate: boolean) => void }) {
+export function FirstNote({ home, onExit }: { home: boolean; onExit: (calibrate: boolean) => void }) {
   const startButton = useRef<HTMLButtonElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const clock = useRef(0)
@@ -127,7 +127,7 @@ export function FirstNote({ onExit }: { onExit: (calibrate: boolean) => void }) 
           <button ref={startButton} className="primary" disabled={!loaded || running}
             onClick={() => done ? exit() : setPhase('approach')}>
             {!done && <Play size={16} fill="currentColor" />}
-            {done ? t.toSong : running ? t.lessonRunning : t.tryLesson}
+            {done ? (home ? t.chooseMusic : t.toSong) : running ? t.lessonRunning : t.tryLesson}
           </button>
         </div>
       </footer>

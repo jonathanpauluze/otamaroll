@@ -185,29 +185,10 @@ input[type='range'] {
 .logo b {
   color: var(--accent);
 }
-/* The song title doubles as the song picker. */
 .song-slot {
   flex: 1;
   min-width: 0;
   display: flex;
-}
-button.song-picker {
-  min-width: 0;
-  max-width: 100%;
-  justify-content: flex-start;
-  gap: 4px;
-  padding: 0 8px;
-  margin-left: -8px;
-  border-color: transparent;
-  background: transparent;
-  font-size: 15px;
-}
-button.song-picker:hover {
-  border-color: var(--line);
-  background: var(--panel);
-}
-button.song-picker svg {
-  color: var(--muted);
 }
 .song-title {
   min-width: 0;
@@ -364,8 +345,24 @@ button.tempo-pick {
 .modal-head h2 {
   margin: 0;
 }
-.modal.songs {
-  width: min(568px, 100%);
+.app.library-page {
+  display: flex;
+  flex-direction: column;
+}
+.library-page > .topbar {
+  max-width: none;
+  justify-content: space-between;
+  padding: 9px max(20px, (100vw - 900px) / 2);
+}
+.library {
+  flex: 1;
+  overflow: auto;
+  container-type: inline-size;
+}
+.shelf {
+  max-width: 940px;
+  margin: auto;
+  padding: clamp(22px, 4vh, 42px) 20px calc(40px + env(safe-area-inset-bottom));
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -462,8 +459,7 @@ button.tempo-pick {
   box-shadow: 0 2px var(--play-edge);
 }
 @media (max-width: 500px) {
-  .modal.songs { padding-inline: 12px }
-  .songs .modal-head { margin-inline: -12px; padding-inline: 12px }
+  .shelf { padding-inline: 14px }
   .song-list .song { padding-inline: 8px; gap: 9px }
   .melody { width: clamp(46px, 17vw, 74px) }
   .song-import button, .song-sources button { padding-inline: 6px; font-size: 13px }
@@ -1882,4 +1878,93 @@ button.switch:focus-visible .switch-track {
 .welcome .lesson-actions { justify-content: center }
 @media (max-width: 420px) {
   .welcome .lesson-actions { flex-direction: column; gap: 10px }
+}
+
+.library-heading, .library-actions, .resume-song {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.library-heading {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.library-heading h1 {
+  margin: 0;
+  font-size: clamp(25px, 4cqw, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+.library-actions button {
+  background: var(--key);
+  box-shadow: 0 2px var(--key-edge);
+  min-height: 40px;
+}
+.library-actions button:active, .song-preview:active {
+  translate: 0 2px;
+  box-shadow: inset 0 1px 2px var(--shadow);
+}
+.resume-song {
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--panel);
+  margin: 0 0 22px;
+  text-align: left;
+  gap: 18px;
+}
+.resume-song .melody { width: 114px }
+.resume-name { flex: 1; min-width: 0; font-size: 13px; color: var(--muted) }
+.resume-name strong {
+  display: block;
+  font-size: 18px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.resume-arrow {
+  background: var(--play);
+  color: #281c17;
+  box-shadow: 0 2px var(--play-edge);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+}
+.resume-time { font: 500 13px 'IBM Plex Mono', monospace }
+.resume-score { display: flex; align-items: center; gap: 6px }
+.library .song-list li.current { background: transparent; box-shadow: none; border-radius: 0 }
+.library .song-list li:hover { background: var(--panel) }
+.library .song-sources button { min-height: 42px; font-size: 15px }
+.library .song-preview { margin-left: 12px }
+@container (min-width: 680px) {
+  .library .song-list .song { padding: 10px 10px 10px 4px; gap: 22px }
+  .library .song-list .melody { width: 112px }
+  .library .song-name { font-size: 16px }
+  .library .song-info {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+  }
+  .library .song-path { grid-column: 1 }
+  .library .song-meta {
+    grid-area: 1 / 2 / 3 / 3;
+    display: grid;
+    grid-template-columns: 76px 62px 76px;
+    font-size: 14px;
+    margin: 0;
+  }
+  .library .song-meta span:nth-child(2) { font: 500 13px 'IBM Plex Mono', monospace }
+}
+@container (max-width: 679px) {
+  .library-heading { align-items: stretch; flex-direction: column; gap: 16px }
+  .library-actions button { flex: 1; padding-inline: 5px; font-size: 13px }
+  .resume-song { padding: 12px; gap: 10px }
+  .resume-song .melody { width: 18cqw }
+  .resume-time, .resume-score { display: none }
+  .resume-name strong { font-size: 16px }
+  .library .song-preview { margin-left: 0 }
+  .library .song-sources button { font-size: 14px }
 }
