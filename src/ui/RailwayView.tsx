@@ -39,7 +39,7 @@ export function RailwayView() {
       () => {
         const snap = practice.snapshot
         if (!snap.listening) return null
-        return { hits: snap.stats?.hits ?? 0, statuses: practice.statuses, detected: snap.detected, waiting: snap.waiting, octaveStrict: practice.octaveStrict }
+        return { hits: snap.stats?.hits ?? 0, statuses: practice.statuses, detected: snap.detected, waiting: snap.waiting, settings: practice.scoreSettings }
       },
     )
     railwayRef.current = railway
