@@ -5,7 +5,8 @@ import { pitchClass, noteColor, noteName, noteNameWithOctave, type NamingStyle }
 import type { Anchor } from '../core/profile'
 import { pitchDistance, pitchMatches, type ScoreSettings, type NoteStatus } from '../core/scoring'
 import { noteRange, type Range } from '../core/transpose'
-import type { Chart } from '../core/types'
+import { canSlide } from '../core/techniques'
+import type { Chart, ChartNote } from '../core/types'
 
 export interface RailwayOptions {
   lesson?: boolean
@@ -43,7 +44,29 @@ export interface PracticeView {
   settings: ScoreSettings
 }
 
+// Marks sit outside the note so even the shortest notes keep their pitch label.
+function techniqueMarks(note: ChartNote, width: number, height: number, ink: number, bg: number) {
+  const marks = new Graphics()
+  const y = -height / 2 - 9
+  if (note.wah) {
+    marks.ellipse(8, y, 7, 5).fill(bg).stroke({ width: 2, color: ink })
+    marks.ellipse(8, y + 1, 4, 2).fill(ink)
+  }
+  if (note.vibrato) {
+    const start = note.wah ? 21 : 2
+    const length = Math.min(96, Math.max(18, width - start - 3))
+    for (const [color, weight] of [[bg, 4], [ink, 2]]) {
+      marks.moveTo(start, y)
+      for (let x = 1; x <= length; x++) marks.lineTo(start + x, y + 3 * Math.sin(x * Math.PI / 6))
+      marks.stroke({ width: weight, color, cap: 'round' })
+    }
+  }
+  return marks
+}
+
 interface NoteSprite {
+  note: ChartNote
+  slide?: { start: number; end: number; dy: number }
   view: Container
   ring: Graphics
   sel: Graphics
@@ -179,7 +202,8 @@ export class Railway {
       resolution: Math.min(window.devicePixelRatio || 1, 2),
     })
     if (this.destroyed) {
-      this.app.destroy(true)
+      // Another railway may already be mounted. Passing true also clears global Pixi resources.
+      this.app.destroy({ removeView: true })
       return
     }
     el.appendChild(this.app.canvas)
@@ -204,7 +228,7 @@ export class Railway {
   destroy() {
     this.destroyed = true
     this.resizeObserver?.disconnect()
-    if (this.ready) this.app.destroy(true, { children: true })
+    if (this.ready) this.app.destroy({ removeView: true }, { children: true })
   }
 
   update(opts: RailwayOptions) {
@@ -402,7 +426,7 @@ export class Railway {
     const pillH = L.pillH
     const fontSize = Math.round(pillH * (highContrast && !editing ? 0.69 : 0.62))
 
-    for (const n of chart.notes) {
+    for (const [i, n] of chart.notes.entries()) {
       const midi = n.midi + transpose
       const color = noteColor(midi)
       const ok = L.inRange(midi)
@@ -439,11 +463,29 @@ export class Railway {
         .stroke({ width: 2, color: this.pal.ink })
       sel.visible = false
       if (width < fontSize * 0.9) label.visible = false
+      let slide: NoteSprite['slide']
+      if (n.slide && canSlide(chart.notes, i)) {
+        const next = chart.notes[i + 1]
+        const start = n.time + n.duration * 0.65
+        const dy = L.yFor(next.midi + transpose) - L.yFor(midi)
+        slide = { start, end: next.time, dy }
+        const link = new Graphics()
+        for (const [ink, weight] of [[this.pal.bg, 7], [color, 4]]) {
+          link.moveTo((start - n.time) * zoom, 0).lineTo((next.time - n.time) * zoom, dy)
+            .stroke({ width: weight, color: ink, cap: 'round' })
+        }
+        view.addChild(link)
+      }
       view.addChild(pill, label, ring, sel)
+      if (n.wah || n.vibrato) {
+        const marks = techniqueMarks(n, width, pillH, this.pal.ink, this.pal.bg)
+        if (L.yFor(midi) < pillH / 2 + 16) marks.y = pillH + 18
+        view.addChild(marks)
+      }
       view.y = L.yFor(midi)
       view.visible = false
       this.notesLayer.addChild(view)
-      this.sprites.push({ view, ring, sel, time: n.time, end: n.time + n.duration, midi, width })
+      this.sprites.push({ note: n, slide, view, ring, sel, time: n.time, end: n.time + n.duration, midi, width })
     }
   }
 
@@ -467,12 +509,13 @@ export class Railway {
     for (let i = 0; i < this.sprites.length; i++) {
       const s = this.sprites[i]
       const x = xAt(s.time)
-      const visible = x < w && x + s.width > this.hitX - 4
+      const showingSlide = s.slide !== undefined && t < s.slide.end
+      const visible = x < w && (x + s.width > this.hitX - 4 || showingSlide)
       s.view.visible = visible
       if (!visible) continue
       s.view.x = x
       const silent = s.time < silentBefore - 1e-6
-      const isActive = !silent && t >= s.time && t < s.end
+      const isActive = !silent && t >= s.time && t < (s.slide?.end ?? s.end)
       const status = statuses?.[i]
       s.ring.visible = status === 'hit'
       s.sel.visible = editing && selected === i
@@ -482,7 +525,7 @@ export class Railway {
       else if (practice?.waiting === i) s.view.alpha = pulse
       else if (status === 'miss') s.view.alpha = 0.2
       else if (status === 'hit') s.view.alpha = s.end < t ? 0.7 : 1
-      else s.view.alpha = silent ? 0.2 : s.end < t ? 0.35 : 1
+      else s.view.alpha = silent ? 0.2 : s.end < t && !showingSlide ? 0.35 : 1
       if (isActive) active = s
       if (!upcoming && s.time > t) upcoming = s
     }
@@ -550,10 +593,13 @@ export class Railway {
     this.lastHits = hits
     if (this.eyes && this.mouth && this.smile) {
       const playing = this.isPlaying()
-      const happy = now < this.happyUntil
+      const wah = active?.note.wah && playing && t < active.end
+      const happy = !wah && now < this.happyUntil
       this.smile.visible = happy
       this.eyes.visible = this.mouth.visible = !happy
-      this.mouth.scale.y = active && playing && practice?.waiting == null ? 1 : 0.24
+      this.mouth.scale.y = wah && active
+        ? 0.35 + 1.05 * Math.sin(Math.PI * Math.max(0, (t - active.time) / active.note.duration))
+        : active && playing && practice?.waiting == null ? 1 : 0.24
       if (now > this.blinkAt + 150) this.blinkAt = now + 3500 + Math.random() * 3500
       const blink = !playing && !this.reducedMotion.matches && now >= this.blinkAt
       this.eyes.scale.y = blink ? Math.max(0.16, Math.abs(now - this.blinkAt - 75) / 75) : 1
@@ -563,7 +609,12 @@ export class Railway {
     const ind = this.indicator.clear()
     this.activeTag.visible = false
     if (active) {
-      const y = L.yFor(active.midi)
+      let y = L.yFor(active.midi)
+      if (active.slide && t > active.slide.start) {
+        y += active.slide.dy * (t - active.slide.start) / (active.slide.end - active.slide.start)
+      } else if (active.note.vibrato && !this.reducedMotion.matches) {
+        y += Math.sin((t - active.time) * 8 * Math.PI) * Math.min(4, L.minGap * 0.25)
+      }
       const cx = this.labelCol + this.stemW / 2
       if (this.compact) {
         const text = noteName(active.midi, this.opts.naming)

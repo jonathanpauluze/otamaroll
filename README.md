@@ -41,6 +41,16 @@ To browse local songs, choose **My files** on the home screen. Open a folder (in
 
 The list lasts until you reload or close the tab. Importing the same relative path again updates its entries. Difficulty is an estimate based on pitch jumps and time between notes at the original tempo.
 
+## Mark playing techniques
+
+Select a note in the editor and toggle one or more techniques. The same symbols appear during playback.
+
+- **Slide** connects the selected note to the next different pitch immediately following it. Follow the diagonal line without lifting your finger. Add the destination note first.
+- **Vibrato** adds a wavy line. Rock your finger gently along the stem while sustaining the note.
+- **Wah** adds an open mouth. Squeeze the cheeks and release them as the note sounds.
+
+These are visual cues. The audio guide plays the written pitches and microphone scoring still checks notes. Projects and JSON exports preserve the optional boolean fields `slide`, `vibrato` and `wah` on each note. Existing version 1 charts still work.
+
 ## Repeat a passage
 
 Open the repeat control (on phones, tap the tempo percentage) and choose **Select section**. Drag across the notes or use the timeline for longer passages. Adjust A and B by dragging their handles, or focus a timeline handle and use the arrow keys. **Repeat** plays the selection immediately. Escape cancels an unfinished selection.
