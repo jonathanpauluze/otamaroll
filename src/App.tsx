@@ -13,6 +13,7 @@ import { player } from './audio/player'
 import { parseMidi, trackToChart, type ParsedMidi } from './core/midiImport'
 import { blankChart, parseChartJson } from './core/editor'
 import { editorKey } from './editor/editorInput'
+import { ExportButton } from './ui/ExportButton'
 import { EditorBar } from './ui/EditorBar'
 import { getLang, t } from './i18n'
 import { isCompact, useStore } from './state/store'
@@ -36,8 +37,8 @@ export default function App({ library, onLibrary }: { library: LibrarySong[]; on
   const home = useStore(s => s.inLibrary)
   const settingsOpen = useStore(s => s.settingsOpen)
   const [aboutOpen, setAboutOpen] = useAboutHash()
-  const artist = useStore((s) => s.chart.artist)
-  const title = useStore((s) => s.chart.title)
+  const chart = useStore((s) => s.chart)
+  const { title, artist } = chart
   const notice = useStore((s) => s.notice)
   const loadChart = useStore((s) => s.loadChart)
   const dismissNotice = useStore((s) => s.dismissNotice)
@@ -166,6 +167,7 @@ export default function App({ library, onLibrary }: { library: LibrarySong[]; on
           )}
           {editing ? (
             <>
+              <ExportButton chart={chart} toolbar />
               <button className="tb" onClick={cancelEdit} aria-label={t.cancelEdit} data-tip={t.cancelEditHint} data-tip-pos="bottom" data-tip-align="end">
                 <X size={18} /> <span className="tb-label">{t.cancelEdit}</span>
               </button>

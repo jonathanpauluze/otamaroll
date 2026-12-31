@@ -1978,7 +1978,11 @@ button.switch:focus-visible .switch-track {
 }
 .resume-time { font: 500 13px 'IBM Plex Mono', monospace }
 .resume-score { display: flex; align-items: center; gap: 6px }
-.projects .delete-project { flex: 0 0 44px; min-height: 44px; margin-left: 4px; color: var(--muted) }
+.projects .export-song, .projects .delete-project { flex: 0 0 44px; min-height: 44px; margin-left: 4px; color: var(--muted) }
+@container (max-width: 480px) {
+  .library .projects .melody { display: none }
+  .projects .export-song, .projects .delete-project { margin-left: 0 }
+}
 .projects .delete-project:is(:hover, :focus-visible) { color: var(--danger) }
 .library .song-list li.current { background: transparent; box-shadow: none; border-radius: 0 }
 .library .song-list li:hover { background: var(--panel) }

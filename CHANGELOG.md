@@ -4,7 +4,8 @@ The first two versions were tagged retrospectively. Their dates reflect when the
 
 ## Unreleased
 
-- Mark slides, vibrato and wah in the editor and follow the cues on the track. Projects and JSON exports keep the markings.
+- [#8](https://github.com/jonathanpauluze/otamaroll/pull/8) — Mark slides, vibrato and wah in the editor and follow the cues on the track. Projects and JSON exports keep the markings.
+- [#9](https://github.com/jonathanpauluze/otamaroll/pull/9) — Download JSON directly from Projects or the editor toolbar, even when song details are collapsed.
 
 ### v1.2.0 — Practice Anywhere
 
