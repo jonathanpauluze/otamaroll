@@ -5,7 +5,7 @@ import { pitchClass, noteColor, noteName, noteNameWithOctave, type NamingStyle }
 import type { Anchor } from '../core/profile'
 import { pitchDistance, pitchMatches, type ScoreSettings, type NoteStatus } from '../core/scoring'
 import { noteRange, type Range } from '../core/transpose'
-import { canSlide } from '../core/techniques'
+import { canSlide, slideStart, slideProgress, vibratoSettings, wahCycles, wahEnvelope, wahOpening } from '../core/techniques'
 import type { Chart, ChartNote } from '../core/types'
 
 export interface RailwayOptions {
@@ -44,27 +44,70 @@ export interface PracticeView {
   settings: ScoreSettings
 }
 
-// Marks sit outside the note so even the shortest notes keep their pitch label.
-function techniqueMarks(note: ChartNote, width: number, height: number, ink: number, bg: number) {
-  const marks = new Graphics()
-  const y = -height / 2 - 9
+interface WahCue {
+  symbol: Container
+  dot: Graphics
+  offset: number
+}
+
+// Keep the superscript upright even when the cues sit below a high note.
+function techniqueMarks(note: ChartNote, width: number, height: number, ink: number, bg: number, below: boolean) {
+  const marks = new Container()
+  const direction = below ? 1 : -1
+  const y = direction * (height / 2 + 10)
+  const cues: WahCue[] = []
   if (note.wah) {
-    marks.ellipse(8, y, 7, 5).fill(bg).stroke({ width: 2, color: ink })
-    marks.ellipse(8, y + 1, 4, 2).fill(ink)
-  }
-  if (note.vibrato) {
-    const start = note.wah ? 21 : 2
-    const length = Math.min(96, Math.max(18, width - start - 3))
-    for (const [color, weight] of [[bg, 4], [ink, 2]]) {
-      marks.moveTo(start, y)
-      for (let x = 1; x <= length; x++) marks.lineTo(start + x, y + 3 * Math.sin(x * Math.PI / 6))
-      marks.stroke({ width: weight, color, cap: 'round' })
+    const count = wahCycles(note)
+    const compact = count > 1 && width < count * 28
+    const slots = compact ? 1 : count || 1
+    const span = width / slots
+    const size = compact ? 26 : count ? 18 : 10
+    for (let i = 0; i < slots; i++) {
+      const offset = i * span + Math.max(0, (span - size) / 2)
+      const symbol = new Container()
+      const outline = symbol.addChild(new Graphics())
+      symbol.position.set(offset, y)
+      const cx = count ? 13 : 5
+      if (count) {
+        for (const [color, weight] of [[bg, 4], [ink, 2]]) {
+          outline.moveTo(1, 0).lineTo(6, 0).stroke({ color, width: weight, cap: 'round' })
+        }
+      }
+      outline.circle(cx, 0, 5.5).fill(bg)
+      outline.circle(cx, 0, 4).stroke({ color: ink, width: 1.7 })
+      const dot = new Graphics().circle(cx, 0, 3.5).fill(ink)
+      dot.alpha = 0
+      symbol.addChild(dot)
+      if (compact) {
+        const exponent = new BitmapText({
+          text: String(count),
+          style: { fontFamily: FONT, fontSize: 10, fill: ink, fontWeight: 'bold' },
+        })
+        exponent.position.set(19, -11)
+        symbol.addChild(exponent)
+      }
+      marks.addChild(symbol)
+      cues.push({ symbol, dot, offset })
     }
   }
-  return marks
+  if (note.vibrato) {
+    const { hz, cents } = vibratoSettings(note)
+    const amplitude = 3 * cents / 32
+    const start = 2
+    const wave = marks.addChild(new Graphics())
+    const waveY = note.wah ? y + direction * 17 : y
+    const length = Math.min(96, Math.max(18, width - start - 3))
+    for (const [color, weight] of [[bg, 4], [ink, 2]]) {
+      wave.moveTo(start, waveY)
+      for (let x = 1; x <= length; x++) wave.lineTo(start + x, waveY + amplitude * Math.sin(x * Math.PI * hz / 24))
+      wave.stroke({ width: weight, color, cap: 'round' })
+    }
+  }
+  return { marks, cues }
 }
 
 interface NoteSprite {
+  cues?: WahCue[]
   note: ChartNote
   slide?: { start: number; end: number; dy: number }
   view: Container
@@ -466,26 +509,34 @@ export class Railway {
       let slide: NoteSprite['slide']
       if (n.slide && canSlide(chart.notes, i)) {
         const next = chart.notes[i + 1]
-        const start = n.time + n.duration * 0.65
+        const start = n.time + n.duration * slideStart(n)
         const dy = L.yFor(next.midi + transpose) - L.yFor(midi)
         slide = { start, end: next.time, dy }
         const link = new Graphics()
         for (const [ink, weight] of [[this.pal.bg, 7], [color, 4]]) {
-          link.moveTo((start - n.time) * zoom, 0).lineTo((next.time - n.time) * zoom, dy)
-            .stroke({ width: weight, color: ink, cap: 'round' })
+          const x0 = (start - n.time) * zoom
+          const x1 = (next.time - n.time) * zoom
+          link.moveTo(x0, 0)
+          if (n.slideCurve === 'smooth') {
+            const third = (x1 - x0) / 3
+            link.bezierCurveTo(x0 + third, 0, x1 - third, dy, x1, dy)
+          } else link.lineTo(x1, dy)
+          link.stroke({ width: weight, color: ink, cap: 'round' })
         }
         view.addChild(link)
       }
       view.addChild(pill, label, ring, sel)
+      let cues: WahCue[] | undefined
       if (n.wah || n.vibrato) {
-        const marks = techniqueMarks(n, width, pillH, this.pal.ink, this.pal.bg)
-        if (L.yFor(midi) < pillH / 2 + 16) marks.y = pillH + 18
-        view.addChild(marks)
+        const below = L.yFor(midi) < pillH / 2 + (n.wah && n.vibrato ? 34 : 22)
+        const result = techniqueMarks(n, n.wah ? n.duration * zoom : width, pillH, this.pal.ink, this.pal.bg, below)
+        view.addChild(result.marks)
+        if (n.wah) cues = result.cues
       }
       view.y = L.yFor(midi)
       view.visible = false
       this.notesLayer.addChild(view)
-      this.sprites.push({ note: n, slide, view, ring, sel, time: n.time, end: n.time + n.duration, midi, width })
+      this.sprites.push({ note: n, cues, slide, view, ring, sel, time: n.time, end: n.time + n.duration, midi, width })
     }
   }
 
@@ -500,6 +551,7 @@ export class Railway {
     const L = this.layout
     const xAt = (time: number) => this.hitX + (time - t) * zoom
 
+    const playing = this.isPlaying()
     const practice = this.getPractice()
     const statuses = practice?.statuses ?? null
     const pulse = 0.65 + 0.35 * Math.sin(performance.now() / 120)
@@ -516,6 +568,17 @@ export class Railway {
       s.view.x = x
       const silent = s.time < silentBefore - 1e-6
       const isActive = !silent && t >= s.time && t < (s.slide?.end ?? s.end)
+      if (s.cues) {
+        const progress = (t - s.time) / s.note.duration
+        const current = isActive && t < s.end ? Math.floor(progress * s.cues.length) : -1
+        for (let j = 0; j < s.cues.length; j++) {
+          const cue = s.cues[j]
+          // Hold the current cue at the play line until its squeeze finishes.
+          cue.symbol.visible = j >= current
+          cue.symbol.x = j === current ? Math.max(cue.offset, this.hitX - x + 2) : cue.offset
+          cue.dot.alpha = playing && j === current ? wahEnvelope(progress, s.note) : 0
+        }
+      }
       const status = statuses?.[i]
       s.ring.visible = status === 'hit'
       s.sel.visible = editing && selected === i
@@ -592,13 +655,12 @@ export class Railway {
     if (!practice || hits < this.lastHits) this.happyUntil = 0
     this.lastHits = hits
     if (this.eyes && this.mouth && this.smile) {
-      const playing = this.isPlaying()
       const wah = active?.note.wah && playing && t < active.end
       const happy = !wah && now < this.happyUntil
       this.smile.visible = happy
       this.eyes.visible = this.mouth.visible = !happy
       this.mouth.scale.y = wah && active
-        ? 0.35 + 1.05 * Math.sin(Math.PI * Math.max(0, (t - active.time) / active.note.duration))
+        ? 0.35 + 1.05 * wahOpening((t - active.time) / active.note.duration, active.note)
         : active && playing && practice?.waiting == null ? 1 : 0.24
       if (now > this.blinkAt + 150) this.blinkAt = now + 3500 + Math.random() * 3500
       const blink = !playing && !this.reducedMotion.matches && now >= this.blinkAt
@@ -611,9 +673,11 @@ export class Railway {
     if (active) {
       let y = L.yFor(active.midi)
       if (active.slide && t > active.slide.start) {
-        y += active.slide.dy * (t - active.slide.start) / (active.slide.end - active.slide.start)
+        const progress = (t - active.slide.start) / (active.slide.end - active.slide.start)
+        y += active.slide.dy * slideProgress(progress, active.note.slideCurve)
       } else if (active.note.vibrato && !this.reducedMotion.matches) {
-        y += Math.sin((t - active.time) * 8 * Math.PI) * Math.min(4, L.minGap * 0.25)
+        const { hz, cents } = vibratoSettings(active.note)
+        y += Math.sin((t - active.time) * hz * 2 * Math.PI) * Math.min(4, L.minGap * 0.25) * cents / 32
       }
       const cx = this.labelCol + this.stemW / 2
       if (this.compact) {

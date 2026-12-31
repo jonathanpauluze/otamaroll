@@ -1,3 +1,4 @@
+import { articulation } from './articulation'
 import * as Tone from 'tone'
 import { midiToFreq } from '../core/pitch'
 import type { Chart, ChartNote } from '../core/types'
@@ -110,6 +111,20 @@ export class Player {
     this.ensureAudio()
     if (this.playing) return
     this.voice!.play(midiToFreq(midi + this.transpose), seconds, this.audioNow() + 0.01)
+  }
+
+  async previewNote(notes: ChartNote[], index: number) {
+    const note = notes[index]
+    if (!note) return
+    const next = notes[index + 1]
+    const fx = articulation(note, next, this.rate)
+    if (!fx) return this.preview(note.midi)
+    await Tone.start()
+    this.ensureAudio()
+    if (this.playing) return
+    const duration = Math.max(0.55, Math.min(1.5, fx.duration))
+    const sample = articulation({ ...note, duration }, next && { ...next, time: note.time + duration }, 1)
+    this.voice!.play(midiToFreq(note.midi + this.transpose), duration, this.audioNow() + 0.01, sample)
   }
 
   setRate(rate: number) {
@@ -345,10 +360,11 @@ export class Player {
       const n = this.notes[this.nextNoteIdx++]
       if (n.time < this.scheduledUntil - 1e-6) continue
       const start = Math.max(this.audioTimeAtSong(n.time), now)
-      let end = n.time + n.duration
-      if (this.loop) end = Math.min(end, this.loop.b)
-      const dur = Math.max(0.03, (end - n.time) / this.rate - 0.01)
-      this.voice?.play(midiToFreq(n.midi + this.transpose), dur, start)
+      const fx = articulation(n, this.notes[this.nextNoteIdx], this.rate)
+      const length = fx?.slide?.end ?? n.duration / this.rate
+      const limit = this.loop ? (this.loop.b - n.time) / this.rate : Infinity
+      const dur = Math.max(0.03, Math.min(length, limit) - (fx?.slide ? 0 : 0.01))
+      this.voice?.play(midiToFreq(n.midi + this.transpose), dur, start, fx)
     }
     this.scheduledUntil = horizon
   }

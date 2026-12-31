@@ -1,25 +1,12 @@
-import { canSlide, techniques, toggleTechnique, type Technique } from '../core/techniques'
+import { player } from '../audio/player'
+import { canSlide, slideStarts, slideCurves, toggleTechnique, wahMotions, wahDepths, vibratoSpeeds, vibratoDepths, type Technique } from '../core/techniques'
 import { useState } from 'react'
 import { ChevronDown, FilePlus2, Redo2, Trash2, Undo2, X } from 'lucide-react'
 import { blankChart, deleteNote, GRID_DIVS } from '../core/editor'
 import { t } from '../i18n'
+import { TechniqueOptions, TechniquePopover } from './TechniquePopover'
+import type { ChartNote } from '../core/types'
 import { useStore } from '../state/store'
-
-function TechniqueIcon({ technique }: { technique: Technique }) {
-  return (
-    <svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-      {technique === 'slide' && <>
-        <path d="M4 12L16 4" />
-        <circle cx="4" cy="12" r="2" /><circle cx="16" cy="4" r="2" />
-      </>}
-      {technique === 'vibrato' && <path d="M1 8q2.25 -7 4.5 0t4.5 0t4.5 0t4.5 0" />}
-      {technique === 'wah' && <>
-        <ellipse cx="10" cy="8" rx="8" ry="5.5" />
-        <ellipse cx="10" cy="9" rx="4" ry="2" fill="currentColor" stroke="none" />
-      </>}
-    </svg>
-  )
-}
 
 const TIME_SIGS: [number, number][] = [
   [2, 4],
@@ -40,6 +27,32 @@ export function EditorBar() {
   const chart = s.chart
   const index = s.selected
   const note = index === null ? undefined : chart.notes[index]
+
+  function applyNotes(notes: ChartNote[]) {
+    if (index === null) return
+    s.commitEdit({ ...chart, notes }, chart, index)
+    void player.previewNote(notes, index)
+  }
+
+  function toggle(key: Technique) {
+    if (index !== null) applyNotes(toggleTechnique(chart.notes, index, key))
+  }
+
+  function adjust(key: Technique, patch: Pick<ChartNote, 'slideStart' | 'slideCurve' | 'vibratoSpeed' | 'vibratoDepth' | 'wahMotion' | 'wahDepth'>) {
+    if (index === null || !note) return
+    const defaults = { slideStart: 'normal', slideCurve: 'linear', vibratoSpeed: 'normal', vibratoDepth: 'medium', wahMotion: 'single', wahDepth: 'full' }
+    if (note[key] && Object.keys(patch).every(field => {
+      const option = field as keyof typeof defaults
+      return (note[option] ?? defaults[option]) === patch[option]
+    })) {
+      void player.previewNote(chart.notes, index)
+      return
+    }
+    const notes = chart.notes.slice()
+    notes[index] = { ...note, [key]: true, ...patch }
+    applyNotes(notes)
+  }
+
   const slideReady = index !== null && canSlide(chart.notes, index)
   const hints = { slide: slideReady ? t.slideHint : t.slideNeedsNote, vibrato: t.vibratoHint, wah: t.wahHint }
   // Phones: the song details fold away behind a button, leaving the editing tools.
@@ -88,20 +101,34 @@ export function EditorBar() {
         </button>
       </div>
       <div className="group technique-tools" role="group" aria-label={t.techniques}>
-        {techniques.map(key => {
-          const enabled = !!note && (key !== 'slide' || slideReady)
-          return (
-            <button key={key} className={note?.[key] ? 'on' : ''} disabled={!enabled}
-              aria-pressed={!!note?.[key]} title={note ? hints[key] : t.selectTechniqueNote}
-              onClick={() => {
-                if (index === null) return
-                const notes = toggleTechnique(chart.notes, index, key)
-                s.commitEdit({ ...chart, notes }, chart, index)
-              }}>
-              <TechniqueIcon technique={key} />{t[key]}
-            </button>
-          )
-        })}
+        <TechniquePopover technique="slide" index={index} enabled={slideReady} active={!!note?.slide}
+          hint={note ? hints.slide : t.selectTechniqueNote} onToggle={() => toggle('slide')}>
+          <TechniqueOptions label={t.slideStart} choices={slideStarts} labels={t.slideStarts}
+            value={note?.slide ? note.slideStart ?? 'normal' : undefined}
+            onChange={slideStart => adjust('slide', { slideStart })} />
+          <TechniqueOptions label={t.slideCurve} choices={slideCurves} labels={t.slideCurves}
+            value={note?.slide ? note.slideCurve ?? 'linear' : undefined}
+            onChange={slideCurve => adjust('slide', { slideCurve })} />
+        </TechniquePopover>
+        <TechniquePopover technique="vibrato" index={index} enabled={!!note} active={!!note?.vibrato}
+          hint={note ? hints.vibrato : t.selectTechniqueNote} onToggle={() => toggle('vibrato')}>
+          <TechniqueOptions label={t.vibratoSpeed} choices={vibratoSpeeds} labels={t.vibratoSpeeds}
+            value={note?.vibrato ? note.vibratoSpeed ?? 'normal' : undefined}
+            onChange={vibratoSpeed => adjust('vibrato', { vibratoSpeed })} />
+          <TechniqueOptions label={t.vibratoDepth} choices={vibratoDepths} labels={t.vibratoDepths}
+            value={note?.vibrato ? note.vibratoDepth ?? 'medium' : undefined}
+            onChange={vibratoDepth => adjust('vibrato', { vibratoDepth })} />
+        </TechniquePopover>
+        <TechniquePopover technique="wah" index={index} enabled={!!note} active={!!note?.wah}
+          hint={note ? hints.wah : t.selectTechniqueNote} onToggle={() => toggle('wah')}>
+          <TechniqueOptions label={t.wahMotion} choices={wahMotions} labels={t.wahMotions}
+            value={note?.wah ? note.wahMotion ?? 'single' : undefined}
+            onChange={wahMotion => adjust('wah', { wahMotion })} />
+          <p className="wah-instructions" aria-live="polite">{t.wahInstructions[note?.wahMotion ?? 'single']}</p>
+          <TechniqueOptions label={t.wahDepth} choices={wahDepths} labels={t.wahDepths}
+            value={note?.wah ? note.wahDepth ?? 'full' : undefined}
+            onChange={wahDepth => adjust('wah', { wahDepth })} />
+        </TechniquePopover>
       </div>
       {helpOpen && (
         <p className="muted small editor-help">

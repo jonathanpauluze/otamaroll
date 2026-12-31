@@ -19,6 +19,7 @@ vi.mock('tone', () => {
     detune = { cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }
   }
   class Filter {
+    gain = { cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }
     frequency = { cancelScheduledValues() {}, setValueAtTime() {}, exponentialRampToValueAtTime() {}, rampTo() {} }
     connect() { return this }
     dispose() {}
