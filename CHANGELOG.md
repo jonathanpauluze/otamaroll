@@ -6,7 +6,7 @@ The first two versions were tagged retrospectively. Their dates reflect when the
 
 ### v1.2.0 — Practice Anywhere
 
-Planned for this release, pending merge.
+These changes are on `main` and will ship with the next release.
 
 - [#5](https://github.com/jonathanpauluze/otamaroll/pull/5) — Install Otamaroll from the library or Settings. On iPhone and iPad, follow the guide to add it to the Home Screen.
 - [#5](https://github.com/jonathanpauluze/otamaroll/pull/5) — After the first online load, wait for the offline status in Settings → App. Built-in songs, the editor and projects saved in that browser are then available offline. Select local folders again after reloading.
