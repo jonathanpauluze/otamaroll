@@ -23,6 +23,14 @@ I built Otamaroll as a personal project to practice songs on my own Otamatone. I
 - **Your songs:** open a MIDI file and it is transposed to a comfortable range, or write your own in the editor and export it as JSON. Nine public-domain melodies are included.
 - **Any screen:** works on desktop, tablet and phone, in English and Portuguese, with light and dark themes.
 
+## Install and practice offline
+
+Open **Settings → App** while online. Once the offline status appears, you can reopen Otamaroll, play built-in songs and edit projects saved in that browser without a connection. Use the install button where available, or use **Share → Add to Home Screen** on iPhone and iPad. Open the installed app online once before taking it offline.
+
+The app asks supported devices to keep the screen awake during playback and while waiting for a note. You can turn this off in **Settings → App**. Battery saving settings can override it.
+
+Files opened from a folder still need to be selected again after a reload. Export important projects as JSON before switching browsers or clearing site data. To test offline support locally, run `npm run build` and `npm run preview` on localhost. The development server does not register the service worker.
+
 ## Browse local music
 
 Choose a song on the home screen to open the railway paused. Returning to the library pauses playback and switches off the microphone. Reopening the same song preserves your position and loop during the session. You can also import a single file or create a song from scratch.

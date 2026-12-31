@@ -1,3 +1,4 @@
+import { AppSettings } from './AppSettings'
 import { MicrophoneSelect } from './MicrophoneSelect'
 import type { ReactNode } from 'react'
 import { ChevronDown, CirclePlay, Info, Monitor, Moon, Play, Sun, X } from 'lucide-react'
@@ -182,6 +183,8 @@ export function SettingsPanel({ onCalibrate, onAbout, onLesson }: { onLesson: ()
             </select>
           </label>
         </Section>
+
+        <Section title={t.appSettings}><AppSettings /></Section>
 
         {!s.inLibrary && <p className="muted small shortcuts only-wide">{t.shortcuts}</p>}
         <button className="ghost about-link only-short" onClick={onAbout}>

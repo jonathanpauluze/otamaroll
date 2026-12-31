@@ -314,12 +314,12 @@ button.tempo-pick {
 @media (prefers-reduced-motion: no-preference) {
   .modal-backdrop > .modal,
   dialog.welcome[open],
-  dialog.confirmation[open] {
+  dialog.modal[open] {
     animation: modal-enter 0.22s ease-out;
   }
   .modal-backdrop,
   dialog.welcome[open]::backdrop,
-  dialog.confirmation[open]::backdrop {
+  dialog.modal[open]::backdrop {
     animation: backdrop-enter 0.22s ease-out;
   }
   .calibration, .lesson {
@@ -347,14 +347,14 @@ button.tempo-pick {
   margin: 0 0 4px;
   font-size: 18px;
 }
-dialog.confirmation {
+dialog.modal {
   width: min(400px, calc(100% - 32px));
   padding: 0;
   color: var(--ink);
   border: 1px solid var(--line);
 }
-.confirmation::backdrop { background: var(--backdrop) }
-.confirmation > div { padding: 22px }
+dialog.modal::backdrop { background: var(--backdrop) }
+dialog.modal > div { padding: 22px }
 .confirmation p { margin: 10px 0 20px; line-height: 1.5; overflow-wrap: anywhere }
 .confirmation [role=alert] { color: var(--danger) }
 .confirmation-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap }
@@ -2019,4 +2019,31 @@ button.switch:focus-visible .switch-track {
   .resume-name strong { font-size: 16px }
   .library .song-preview { margin-left: 0 }
   .library .song-sources button { font-size: 14px }
+}
+
+.install-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 940px);
+  margin: 0 auto;
+  padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.install-banner img { border-radius: 11px }
+.install-copy { flex: 1; display: grid; gap: 3px }
+.install-copy span { color: var(--muted); font-size: 14px }
+.install-actions { display: flex; gap: 8px; align-items: center }
+.install-actions button, .install-guide button { min-height: 44px }
+.install-guide ol { display: grid; gap: 16px; padding: 0; margin: 22px 0 }
+.install-guide li { display: flex; align-items: center; gap: 14px; line-height: 1.45 }
+.install-guide svg { flex-shrink: 0; color: var(--play) }
+.install-guide button { width: 100% }
+@media (max-width: 620px) {
+  .install-banner { flex-wrap: wrap; gap: 10px; padding-top: 10px }
+  .install-actions { width: 100%; justify-content: flex-end }
+  .install-copy span { font-size: 13px }
+}
+@media (max-height: 450px) {
+  .install-banner { display: none }
 }
