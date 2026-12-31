@@ -1,4 +1,4 @@
-import { cleanSlides, readTechniques } from './techniques'
+import { cleanSlides, readTechniques, withoutSlide } from './techniques'
 import type { Chart, ChartNote } from './types'
 
 /** Grid subdivisions offered by the editor: 1/4, 1/8 and 1/16 notes. */
@@ -84,8 +84,7 @@ export function deleteNote(notes: ChartNote[], index: number): ChartNote[] {
   const next = notes.filter((_, i) => i !== index)
   // Removing a destination must not redirect a slide to a different note.
   if (notes[index] && next[index - 1]?.slide) {
-    next[index - 1] = { ...next[index - 1] }
-    delete next[index - 1].slide
+    next[index - 1] = withoutSlide(next[index - 1])
   }
   return next
 }

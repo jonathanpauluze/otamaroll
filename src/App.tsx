@@ -294,7 +294,7 @@ function useKeyboardShortcuts(focused: boolean, setFocused: (value: boolean) => 
         return
       }
       if (target.tagName === 'INPUT' && e.key.startsWith('Arrow')) return
-      if (e.key === ' ' && target.matches('summary, .settings-panel button, .quick-controls button')) return
+      if (e.key === ' ' && target.matches('summary, .settings-panel button, .quick-controls button, .technique-tools button')) return
       if (e.key === 'Escape' && useStore.getState().settingsOpen) {
         useStore.getState().setSettingsOpen(false)
         return

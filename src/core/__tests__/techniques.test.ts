@@ -39,3 +39,32 @@ it('removes the connection when deleting its destination without changing the or
 it('rejects invalid technique values in imported JSON', () => {
   expect(() => parseChartJson(JSON.stringify({ version: 1, notes: [{ ...notes[0], wah: 'yes' }] }))).toThrow()
 })
+
+it('preserves per-note vibrato options and clears them when vibrato is removed', () => {
+  const chart = { ...blankChart('Test'), notes: [
+    { ...notes[0], vibrato: true, vibratoSpeed: 'fast', vibratoDepth: 'light' } as const,
+    { ...notes[1], vibrato: true },
+  ] }
+  const loaded = parseChartJson(chartToJson(chart))
+  expect(loaded).toEqual(chart)
+  expect(toggleTechnique(loaded.notes, 0, 'vibrato')[0]).toEqual(notes[0])
+})
+
+it('rejects unknown vibrato settings on import', () => {
+  const bad = { ...notes[0], vibrato: true, vibratoSpeed: 'invalid' }
+  expect(() => parseChartJson(JSON.stringify({ version: 1, notes: [bad] }))).toThrow()
+})
+
+it('keeps slide settings in JSON and clears them with the slide or destination', () => {
+  const marked = [{ ...notes[0], slide: true, slideStart: 'late', slideCurve: 'smooth' } as const, notes[1]]
+  const chart = { ...blankChart('Slide'), notes: marked }
+  expect(parseChartJson(chartToJson(chart))).toEqual(chart)
+  expect(toggleTechnique(marked, 0, 'slide')).toEqual(notes)
+  expect(deleteNote(marked, 1)).toEqual([notes[0]])
+  expect(replaceNote(marked, 1, { ...notes[1], midi: 60 }).notes[0]).toEqual(notes[0])
+})
+
+it('rejects unknown slide curves on import', () => {
+  const bad = { ...notes[0], slide: true, slideCurve: 'invalid' }
+  expect(() => parseChartJson(JSON.stringify({ version: 1, notes: [bad, notes[1]] }))).toThrow()
+})

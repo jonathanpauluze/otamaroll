@@ -45,11 +45,11 @@ The list lasts until you reload or close the tab. Importing the same relative pa
 
 Select a note in the editor and toggle one or more techniques. The same symbols appear during playback.
 
-- **Slide** connects the selected note to the next different pitch immediately following it. Follow the diagonal line without lifting your finger. Add the destination note first.
-- **Vibrato** adds a wavy line. Rock your finger gently along the stem while sustaining the note.
+- **Slide** connects the selected note to the next different pitch immediately following it. Follow the diagonal line without lifting your finger. Add the destination note first. Use the arrow beside Slide to start moving early (30% of the note), normally (65%) or late (85%). Linear slides move at a steady rate. Smooth slides ease into and out of the movement.
+- **Vibrato** adds a wavy line. Rock your finger gently along the stem while sustaining the note. Select a note and use the arrow beside Vibrato to choose its speed (slow, normal or fast) and depth (light, medium or strong). Each change plays a short preview.
 - **Wah** adds an open mouth. Squeeze the cheeks and release them as the note sounds.
 
-Both guide timbres play these techniques. Select a marked note in the editor to hear a short preview. Microphone scoring checks the written notes without grading the gestures. Projects and JSON exports preserve the optional boolean fields `slide`, `vibrato` and `wah` on each note. Existing version 1 charts still work.
+Both guide timbres play these techniques. Select a marked note in the editor to hear a short preview. Microphone scoring checks the written notes without grading the gestures. Projects and JSON exports preserve the optional boolean fields `slide`, `vibrato` and `wah` on each note. The optional `slideStart` and `slideCurve` fields default to `normal` and `linear`. Optional `vibratoSpeed` and `vibratoDepth` fields default to `normal` and `medium` for existing version 1 charts.
 
 ## Repeat a passage
 

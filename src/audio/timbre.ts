@@ -58,15 +58,18 @@ function simpleVoice(out: Tone.ToneAudioNode) {
 }
 
 export function createGuideVoice(timbre: GuideTimbre, out: Tone.ToneAudioNode): GuideVoice {
-  const wah = new Tone.Filter({ type: 'lowpass', frequency: 20000, Q: 4 }).connect(out)
-  const voice = timbre === 'otamatone' ? otamatoneVoice(wah) : simpleVoice(wah)
+  const edge = new Tone.Filter({ type: 'peaking', frequency: 3800, Q: 3, gain: 0 }).connect(out)
+  const body = new Tone.Filter({ type: 'peaking', frequency: 1080, Q: 1.6, gain: 0 }).connect(edge)
+  const voice = timbre === 'otamatone' ? otamatoneVoice(body) : simpleVoice(body)
   const { synth } = voice
   let last = -Infinity
   function reset(at: number) {
     synth.detune.cancelScheduledValues(at)
     synth.detune.setValueAtTime(0, at)
-    wah.frequency.cancelScheduledValues(at)
-    wah.frequency.setValueAtTime(20000, at)
+    for (const band of [body, edge]) {
+      band.gain.cancelScheduledValues(at)
+      band.gain.setValueAtTime(0, at)
+    }
   }
   return {
     play: (freq, seconds, at, fx) => {
@@ -78,7 +81,7 @@ export function createGuideVoice(timbre: GuideTimbre, out: Tone.ToneAudioNode): 
       // exact same instant would cancel the entire preceding Web Audio ramp.
       const span = seconds - Math.min(0.002, seconds * 0.05)
       if (fx) schedulePitch(synth.detune, fx, t, span)
-      if (fx?.wah) scheduleWah(wah.frequency, freq, t, Math.min(fx.duration, span))
+      if (fx?.wah) scheduleWah(body.gain, edge.gain, t, fx.duration, span)
     },
     release: () => {
       const now = Tone.getContext().rawContext.currentTime
@@ -87,7 +90,8 @@ export function createGuideVoice(timbre: GuideTimbre, out: Tone.ToneAudioNode): 
     },
     dispose: () => {
       voice.dispose()
-      wah.dispose()
+      body.dispose()
+      edge.dispose()
     },
   }
 }

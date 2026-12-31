@@ -4,7 +4,11 @@ export interface ChartNote {
   time: number
   duration: number
   slide?: boolean
+  slideStart?: 'early' | 'normal' | 'late'
+  slideCurve?: 'linear' | 'smooth'
   vibrato?: boolean
+  vibratoSpeed?: 'slow' | 'normal' | 'fast'
+  vibratoDepth?: 'light' | 'medium' | 'strong'
   wah?: boolean
 }
 

@@ -1254,6 +1254,56 @@ button.mic-on {
   background: var(--panel);
   font: inherit;
 }
+.technique-split { display: flex }
+@media (max-width: 374px) {
+  .editor-bar .technique-tools { gap: 4px }
+  .editor-bar .technique-tools button:first-child { padding-inline: 5px; gap: 3px }
+  .technique-tools > button svg { display: none }
+}
+.technique-split > button:first-child { border-radius: 10px 0 0 10px }
+.editor-bar .technique-split > button:nth-child(2) {
+  border-radius: 0 10px 10px 0;
+  padding: 0;
+  margin-left: -1px;
+}
+.technique-options {
+  position: fixed;
+  z-index: 16;
+  inset: auto;
+  width: min(318px, 100%);
+  max-height: calc(100dvh - 16px);
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel-2);
+  color: var(--ink);
+  box-shadow: 0 10px 32px var(--shadow);
+}
+.technique-options > div { padding: 10px 16px 18px }
+.technique-options header, .technique-options strong { display: flex; align-items: center; gap: 8px }
+.technique-options header { justify-content: space-between; font-size: 16px }
+.technique-options fieldset { padding: 0; margin: 10px 0 0; border: 0; min-width: 0 }
+.technique-options legend { font-size: 13px; font-weight: 600; margin-bottom: 6px }
+.technique-options fieldset div { display: flex; gap: 3px; padding: 3px; background: var(--panel); border-radius: 12px }
+.editor-bar .technique-options fieldset button { flex: 1; padding: 0 3px; border: 0; background: transparent }
+.editor-bar .technique-options button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink) }
+.technique-options::backdrop { background: var(--backdrop) }
+@media (prefers-reduced-motion: no-preference) {
+  .technique-options[open] { animation: modal-enter 0.22s ease-out }
+  .technique-options::backdrop { animation: backdrop-enter 0.22s ease-out }
+}
+@media (max-width: 700px), (max-height: 520px) {
+  .technique-options {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .technique-options > div { max-width: 520px; margin: auto }
+  .technique-options button { min-height: 44px }
+}
 .editor-bar .title-input {
   width: 200px;
 }
