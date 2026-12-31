@@ -51,6 +51,7 @@ interface State {
   hideUnused: boolean
   /** Mic practice (not persisted: the browser asks permission each session). */
   micOn: boolean
+  micDeviceId: string
   toleranceCents: number
   octaveStrict: boolean
   waitMode: boolean
@@ -96,7 +97,7 @@ interface State {
   setSwitch: (pos: SwitchPos) => void
   setHideUnused: (on: boolean) => void
   setMicOn: (on: boolean) => void
-  setMicSettings: (patch: Partial<Pick<State, 'toleranceCents' | 'octaveStrict' | 'waitMode' | 'guideWithMic' | 'points'>>) => void
+  setMicSettings: (patch: Partial<Pick<State, 'micDeviceId' | 'toleranceCents' | 'octaveStrict' | 'waitMode' | 'guideWithMic' | 'points'>>) => void
   setGuideTimbre: (timbre: GuideTimbre) => void
   setSettingsOpen: (open: boolean) => void
   setLang: (lang: LangPref) => void
@@ -160,6 +161,7 @@ export const useStore = create<State>()(
       activeProfileId: 'standard',
       hideUnused: true,
       micOn: false,
+      micDeviceId: '',
       toleranceCents: 40,
       octaveStrict: false,
       waitMode: false,
@@ -355,6 +357,7 @@ export const useStore = create<State>()(
         waitMode: s.waitMode,
         points: s.points,
         guideWithMic: s.guideWithMic,
+        micDeviceId: s.micDeviceId,
         guideTimbre: s.guideTimbre,
 
         lang: s.lang,

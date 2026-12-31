@@ -1,3 +1,4 @@
+import { MicrophoneSelect } from './MicrophoneSelect'
 import type { ReactNode } from 'react'
 import { ChevronDown, CirclePlay, Info, Monitor, Moon, Play, Sun, X } from 'lucide-react'
 import { LANGS, type LangPref } from '../i18n'
@@ -124,6 +125,7 @@ export function SettingsPanel({ onCalibrate, onAbout, onLesson }: { onLesson: ()
         </Section>
 
         <Section title={t.micMode}>
+          {s.settingsOpen && <MicrophoneSelect />}
           <Switch checked={s.waitMode} onChange={waitMode => s.setMicSettings({ waitMode })} label={t.waitMode} />
           <Switch checked={!s.octaveStrict} onChange={any => s.setMicSettings({ octaveStrict: !any })} label={t.octaveAny} />
           <Switch checked={s.guideWithMic} onChange={guideWithMic => s.setMicSettings({ guideWithMic })} label={t.guideWithMic} />
