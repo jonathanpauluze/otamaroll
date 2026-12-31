@@ -1,7 +1,7 @@
 import { MicPitch } from '../audio/micPitch'
 import { player } from '../audio/player'
 import { addAttempt, countsForRecord, loadRecords, saveRecords, songKey, type Attempt } from '../core/records'
-import { Scorer, starsFor, type NoteStatus, type ScoreSettings, type ScoreStats } from '../core/scoring'
+import { DEFAULT_SCORE_SETTINGS, Scorer, starsFor, type NoteStatus, type ScoreSettings, type ScoreStats } from '../core/scoring'
 import type { Chart, ChartNote } from '../core/types'
 
 /** What the mic heard at a song time (fractional midi, or null for silence). */
@@ -81,8 +81,8 @@ export class Practice {
     return this.snap.listening ? (this.scorer?.status ?? null) : null
   }
 
-  get octaveStrict() {
-    return this.config?.settings.octaveStrict ?? false
+  get scoreSettings() {
+    return this.config?.settings ?? DEFAULT_SCORE_SETTINGS
   }
 
   subscribe(fn: () => void) {

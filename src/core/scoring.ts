@@ -26,7 +26,9 @@ export function pitchDistance(detected: number, target: number, octaveStrict: bo
 }
 
 export function pitchMatches(detected: number, target: number, s: ScoreSettings): boolean {
-  return Math.abs(pitchDistance(detected, target, s.octaveStrict)) * 100 <= s.toleranceCents
+  // Fractional MIDI values can put an exact boundary a few trillionths of a cent over.
+  const cents = Math.abs(pitchDistance(detected, target, s.octaveStrict)) * 100
+  return cents <= s.toleranceCents + 1e-9
 }
 
 export interface ScoreStats {

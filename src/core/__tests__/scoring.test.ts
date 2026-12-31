@@ -13,6 +13,25 @@ function feed(s: Scorer, a: number, b: number, detected: number | null, rate = 1
 }
 
 describe('pitch matching', () => {
+  it.each([15, 40, 65, 100])('includes both edges of a ±%i cent tolerance', toleranceCents => {
+    for (const sign of [-1, 1]) {
+      const settings = { ...S, toleranceCents }
+      const edge = 64 + sign * toleranceCents / 100
+      expect(pitchMatches(edge, 64, settings)).toBe(true)
+      expect(pitchMatches(edge + sign * 0.001, 64, settings)).toBe(false)
+    }
+  })
+
+  it('applies the same tolerance to pitch feedback and sustained notes', () => {
+    for (const toleranceCents of [40, 60]) {
+      const settings = { ...S, toleranceCents }
+      const scorer = new Scorer(notes, settings)
+      feed(scorer, 1, 1.8, 64.45)
+      expect(pitchMatches(64.45, 64, settings)).toBe(toleranceCents === 60)
+      expect(scorer.status[0]).toBe(toleranceCents === 60 ? 'hit' : 'miss')
+    }
+  })
+
   it('folds octaves unless strict', () => {
     expect(pitchDistance(76.1, 64, false)).toBeCloseTo(0.1)
     expect(pitchDistance(76.1, 64, true)).toBeCloseTo(12.1)

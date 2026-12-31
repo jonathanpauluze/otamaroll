@@ -3,7 +3,7 @@ import { midiAtY, mirrorLayout, type PitchLayout } from '../core/layout'
 import { gridStep, type GridDiv } from '../core/editor'
 import { pitchClass, noteColor, noteName, noteNameWithOctave, type NamingStyle } from '../core/pitch'
 import type { Anchor } from '../core/profile'
-import { pitchDistance, type NoteStatus } from '../core/scoring'
+import { pitchDistance, pitchMatches, type ScoreSettings, type NoteStatus } from '../core/scoring'
 import { noteRange, type Range } from '../core/transpose'
 import type { Chart } from '../core/types'
 
@@ -40,7 +40,7 @@ export interface PracticeView {
   statuses: NoteStatus[] | null
   detected: number | null
   waiting: number | null
-  octaveStrict: boolean
+  settings: ScoreSettings
 }
 
 interface NoteSprite {
@@ -595,8 +595,8 @@ export class Railway {
       const soon = upcoming && (upcoming.time - t) * zoom < 40 ? upcoming : null
       const ref = (active ?? soon)?.midi ?? null
       let heard = practice.detected
-      if (ref !== null && !practice.octaveStrict) heard = ref + pitchDistance(heard, ref, false)
-      const onTarget = ref !== null && Math.abs(heard - ref) * 100 <= 50
+      if (ref !== null && !practice.settings.octaveStrict) heard = ref + pitchDistance(heard, ref, false)
+      const onTarget = ref !== null && pitchMatches(practice.detected, ref, practice.settings)
       // Compact: just outside the label sitting on the stem.
       const r = this.compact ? ACTIVE_R + 5 : Math.max(9, Math.min(17, L.pillH * 0.48))
       const cx = this.labelCol + this.stemW / 2
