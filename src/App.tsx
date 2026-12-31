@@ -1,3 +1,5 @@
+import { InstallBanner } from './ui/AppSettings'
+import { useScreenWakeLock } from './ui/useScreenWakeLock'
 import { saveProject } from './core/projects'
 import { cancelSelection, playSelection, useLoopEditor } from './state/loopEditor'
 import { LoopBar } from './ui/LoopEditor'
@@ -26,6 +28,7 @@ import { RotateHint } from './ui/RotateHint'
 import { TrackPicker } from './ui/TrackPicker'
 
 export default function App({ library, onLibrary }: { library: LibrarySong[]; onLibrary: (songs: LibrarySong[]) => void }) {
+  useScreenWakeLock()
   const selecting = useLoopEditor(s => !!s.draft)
   const fileRef = useRef<HTMLInputElement>(null)
   const [parsed, setParsed] = useState<ParsedMidi | null>(null)
@@ -232,6 +235,7 @@ export default function App({ library, onLibrary }: { library: LibrarySong[]; on
         />
       </div>
 
+      {home && !welcome && !aboutOpen && !calibrating && !parsed && <InstallBanner />}
       {!home && (selecting ? <LoopBar /> : <Controls focused={focused} onRestore={() => setFocused(false)} />)}
 
       {welcome && !aboutOpen && <Welcome onChoose={showLesson => {

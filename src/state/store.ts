@@ -51,6 +51,7 @@ interface State {
   hideUnused: boolean
   /** Mic practice (not persisted: the browser asks permission each session). */
   micOn: boolean
+  keepAwake: boolean
   micDeviceId: string
   toleranceCents: number
   octaveStrict: boolean
@@ -161,6 +162,7 @@ export const useStore = create<State>()(
       activeProfileId: 'standard',
       hideUnused: true,
       micOn: false,
+      keepAwake: true,
       micDeviceId: '',
       toleranceCents: 40,
       octaveStrict: false,
@@ -357,6 +359,7 @@ export const useStore = create<State>()(
         waitMode: s.waitMode,
         points: s.points,
         guideWithMic: s.guideWithMic,
+        keepAwake: s.keepAwake,
         micDeviceId: s.micDeviceId,
         guideTimbre: s.guideTimbre,
 
