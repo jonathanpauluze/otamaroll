@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-**[Play it in your browser](https://otamaroll.jonathanpauluze.dev)**
+**[Play it in your browser](https://otamaroll.jonathanpauluze.dev)** · [Changelog](CHANGELOG.md)
 
 ![Otamaroll playing Ode to Joy: coloured notes scroll toward the stem on the left](docs/otamaroll.gif)
 
