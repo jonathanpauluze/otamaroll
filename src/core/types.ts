@@ -3,6 +3,9 @@ export interface ChartNote {
   midi: number
   time: number
   duration: number
+  slide?: boolean
+  vibrato?: boolean
+  wah?: boolean
 }
 
 /** Internal chart format (also the base for the editor and the `.otama` bundle). */

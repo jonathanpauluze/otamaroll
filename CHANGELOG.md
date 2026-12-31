@@ -4,6 +4,8 @@ The first two versions were tagged retrospectively. Their dates reflect when the
 
 ## Unreleased
 
+- Mark slides, vibrato and wah in the editor and follow the cues on the track. Projects and JSON exports keep the markings.
+
 ### v1.2.0 — Practice Anywhere
 
 These changes are on `main` and will ship with the next release.

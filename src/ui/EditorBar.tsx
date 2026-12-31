@@ -1,8 +1,25 @@
+import { canSlide, techniques, toggleTechnique, type Technique } from '../core/techniques'
 import { useState } from 'react'
 import { ChevronDown, Download, FilePlus2, Redo2, Trash2, Undo2, X } from 'lucide-react'
 import { blankChart, chartToJson, deleteNote, GRID_DIVS } from '../core/editor'
 import { t } from '../i18n'
 import { useStore } from '../state/store'
+
+function TechniqueIcon({ technique }: { technique: Technique }) {
+  return (
+    <svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+      {technique === 'slide' && <>
+        <path d="M4 12L16 4" />
+        <circle cx="4" cy="12" r="2" /><circle cx="16" cy="4" r="2" />
+      </>}
+      {technique === 'vibrato' && <path d="M1 8q2.25 -7 4.5 0t4.5 0t4.5 0t4.5 0" />}
+      {technique === 'wah' && <>
+        <ellipse cx="10" cy="8" rx="8" ry="5.5" />
+        <ellipse cx="10" cy="9" rx="4" ry="2" fill="currentColor" stroke="none" />
+      </>}
+    </svg>
+  )
+}
 
 const TIME_SIGS: [number, number][] = [
   [2, 4],
@@ -21,6 +38,10 @@ const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: co
 export function EditorBar() {
   const s = useStore()
   const chart = s.chart
+  const index = s.selected
+  const note = index === null ? undefined : chart.notes[index]
+  const slideReady = index !== null && canSlide(chart.notes, index)
+  const hints = { slide: slideReady ? t.slideHint : t.slideNeedsNote, vibrato: t.vibratoHint, wah: t.wahHint }
   // Phones: the song details fold away behind a button, leaving the editing tools.
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(() => localStorage.getItem(HELP_KEY) !== '1')
@@ -75,6 +96,22 @@ export function EditorBar() {
         >
           <Trash2 size={18} />
         </button>
+      </div>
+      <div className="group technique-tools" role="group" aria-label={t.techniques}>
+        {techniques.map(key => {
+          const enabled = !!note && (key !== 'slide' || slideReady)
+          return (
+            <button key={key} className={note?.[key] ? 'on' : ''} disabled={!enabled}
+              aria-pressed={!!note?.[key]} title={note ? hints[key] : t.selectTechniqueNote}
+              onClick={() => {
+                if (index === null) return
+                const notes = toggleTechnique(chart.notes, index, key)
+                s.commitEdit({ ...chart, notes }, chart, index)
+              }}>
+              <TechniqueIcon technique={key} />{t[key]}
+            </button>
+          )
+        })}
       </div>
       {helpOpen && (
         <p className="muted small editor-help">

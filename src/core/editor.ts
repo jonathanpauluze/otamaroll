@@ -1,3 +1,4 @@
+import { cleanSlides, readTechniques } from './techniques'
 import type { Chart, ChartNote } from './types'
 
 /** Grid subdivisions offered by the editor: 1/4, 1/8 and 1/16 notes. */
@@ -64,7 +65,7 @@ export function normalizeNotes(notes: ChartNote[], keep: number | null = null): 
     if (x.kept) index = out.length
     out.push(x.n)
   }
-  return { notes: out, index }
+  return { notes: cleanSlides(out), index }
 }
 
 /** Adds a note; it replaces whatever it overlaps. */
@@ -80,7 +81,13 @@ export function replaceNote(notes: ChartNote[], index: number, note: ChartNote) 
 }
 
 export function deleteNote(notes: ChartNote[], index: number): ChartNote[] {
-  return notes.filter((_, i) => i !== index)
+  const next = notes.filter((_, i) => i !== index)
+  // Removing a destination must not redirect a slide to a different note.
+  if (notes[index] && next[index - 1]?.slide) {
+    next[index - 1] = { ...next[index - 1] }
+    delete next[index - 1].slide
+  }
+  return next
 }
 
 /** New BPM keeping every note on the same beat (times and lengths scale). */
@@ -100,7 +107,7 @@ const round = (v: number) => Math.round(v * 10000) / 10000
 export function chartToJson(chart: Chart): string {
   const clean: Chart = {
     ...chart,
-    notes: chart.notes.map((n) => ({ midi: n.midi, time: round(n.time), duration: round(n.duration) })),
+    notes: chart.notes.map((n) => ({ ...n, time: round(n.time), duration: round(n.duration) })),
   }
   return JSON.stringify(clean, null, 2)
 }
@@ -119,7 +126,7 @@ export function parseChartJson(text: string, fallbackTitle = 'Untitled'): Chart 
   for (const raw of d.notes as Record<string, unknown>[]) {
     if (!raw || !isNum(raw.midi) || !isNum(raw.time) || !isNum(raw.duration)) throw new Error('bad note')
     if (raw.duration <= 0 || raw.time < 0) continue
-    notes.push({ midi: Math.round(raw.midi), time: raw.time, duration: raw.duration })
+    notes.push({ midi: Math.round(raw.midi), time: raw.time, duration: raw.duration, ...readTechniques(raw) })
   }
   return {
     version: 1,
