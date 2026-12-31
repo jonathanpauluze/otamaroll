@@ -25,7 +25,9 @@ async function setListening(on: boolean) {
     return
   }
   try {
-    await practice.start()
+    await practice.start(useStore.getState().micDeviceId, () => {
+      useStore.setState({ micOn: false, notice: t.micUnavailable })
+    })
   } catch (e) {
     const denied = e instanceof Error && e.name === 'NotAllowedError'
     useStore.setState({ micOn: false, notice: denied ? t.micDenied : t.micUnavailable })
@@ -48,6 +50,6 @@ export function wirePractice() {
     ) {
       configure(s)
     }
-    if (s.micOn !== prev.micOn) void setListening(s.micOn)
+    if (s.micOn !== prev.micOn || (s.micOn && s.micDeviceId !== prev.micDeviceId)) void setListening(s.micOn)
   })
 }

@@ -28,7 +28,11 @@ export const ZOOM_MIN = 60
 export const ZOOM_MAX = 600
 
 interface State {
+  inLibrary: boolean
+  practised: boolean
   chart: Chart
+  projectId: string | null
+  editProjectId: string | null
   transpose: number
   rate: number
   /** Pixels per second of song time (horizontal zoom). */
@@ -36,6 +40,7 @@ interface State {
   countIn: boolean
   guideVolume: number
   guideMuted: boolean
+  highContrast: boolean
   naming: NamingStyle
   loopA: number | null
   loopB: number | null
@@ -46,6 +51,7 @@ interface State {
   hideUnused: boolean
   /** Mic practice (not persisted: the browser asks permission each session). */
   micOn: boolean
+  micDeviceId: string
   toleranceCents: number
   octaveStrict: boolean
   waitMode: boolean
@@ -69,13 +75,14 @@ interface State {
   /** The chart as it was when editing started (for Cancel). */
   editBackup: Chart | null
 
-  loadChart: (chart: Chart, notice?: string | null) => void
+  loadChart: (chart: Chart, notice?: string | null, projectId?: string | null) => void
   setTranspose: (semitones: number) => void
   autoTranspose: () => void
   setRate: (rate: number) => void
   setZoom: (zoom: number) => void
   setCountIn: (on: boolean) => void
   setGuide: (volume: number, muted: boolean) => void
+  setHighContrast: (enabled: boolean) => void
   setNaming: (n: NamingStyle) => void
   setLoopA: (t: number | null) => void
   setLoopB: (t: number | null) => void
@@ -90,7 +97,7 @@ interface State {
   setSwitch: (pos: SwitchPos) => void
   setHideUnused: (on: boolean) => void
   setMicOn: (on: boolean) => void
-  setMicSettings: (patch: Partial<Pick<State, 'toleranceCents' | 'octaveStrict' | 'waitMode' | 'guideWithMic' | 'points'>>) => void
+  setMicSettings: (patch: Partial<Pick<State, 'micDeviceId' | 'toleranceCents' | 'octaveStrict' | 'waitMode' | 'guideWithMic' | 'points'>>) => void
   setGuideTimbre: (timbre: GuideTimbre) => void
   setSettingsOpen: (open: boolean) => void
   setLang: (lang: LangPref) => void
@@ -134,6 +141,10 @@ export const useStore = create<State>()(
   persist(
     (set, get) => ({
       chart: demoChart(),
+      projectId: null,
+      editProjectId: null,
+      inLibrary: true,
+      practised: false,
       transpose: 0,
       rate: 1,
       // Phones show less railway: a tighter default zoom keeps a few seconds in view.
@@ -141,6 +152,7 @@ export const useStore = create<State>()(
       countIn: true,
       guideVolume: 0.6,
       guideMuted: false,
+      highContrast: true,
       naming: 'letters',
       loopA: null,
       loopB: null,
@@ -149,6 +161,7 @@ export const useStore = create<State>()(
       activeProfileId: 'standard',
       hideUnused: true,
       micOn: false,
+      micDeviceId: '',
       toleranceCents: 40,
       octaveStrict: false,
       waitMode: false,
@@ -165,14 +178,14 @@ export const useStore = create<State>()(
       canRedo: false,
       editBackup: null,
 
-      loadChart: (chart, notice = null) => {
+      loadChart: (chart, notice = null, projectId = null) => {
         player.setChart(chart)
         if (get().editing) player.setTailRoom(editTail(chart))
         const p = activeProfile(get())
         const transpose = autoFitShift(chart.notes, comfortRange(p), activeRange(p))
         player.setTranspose(transpose)
         history.clear()
-        set({ chart, transpose, loopA: null, loopB: null, notice, selected: null, canUndo: false, canRedo: false })
+        set({ chart, projectId, transpose, practised: false, loopA: null, loopB: null, notice, selected: null, canUndo: false, canRedo: false })
       },
       setTranspose: (transpose) => {
         player.setTranspose(transpose)
@@ -195,6 +208,7 @@ export const useStore = create<State>()(
         player.setGuide(guideVolume, guideMuted)
         set({ guideVolume, guideMuted })
       },
+      setHighContrast: (highContrast) => set({ highContrast }),
       setNaming: (naming) => set({ naming }),
       setLoopA: (loopA) => {
         let { loopB } = get()
@@ -257,14 +271,14 @@ export const useStore = create<State>()(
           get().clearLoop()
         }
         player.setTailRoom(editing ? editTail(get().chart) : 0)
-        set({ editing, selected: null, editBackup: editing ? get().chart : null })
+        set({ editing, selected: null, editProjectId: editing ? get().projectId : null, editBackup: editing ? get().chart : null })
       },
       cancelEditing: () => {
         const backup = get().editBackup
         if (backup && backup !== get().chart) {
           player.updateChart(backup)
           history.clear()
-          set({ chart: backup, canUndo: false, canRedo: false })
+          set({ chart: backup, projectId: get().editProjectId, canUndo: false, canRedo: false })
         }
         get().setEditing(false)
       },
@@ -273,7 +287,7 @@ export const useStore = create<State>()(
       setLang: (lang) => {
         // A built-in song follows the language (a user's chart keeps its title).
         const { chart } = get()
-        const song = SONGS.find((x) => x.title['pt-BR'] === chart.title || x.title.en === chart.title)
+        const song = !get().projectId && SONGS.find((x) => x.title['pt-BR'] === chart.title || x.title.en === chart.title)
         set(song ? { lang, chart: { ...chart, title: song.title[resolveLang(lang)] } } : { lang })
       },
       setTheme: (theme) => set({ theme }),
@@ -325,12 +339,15 @@ export const useStore = create<State>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         chart: s.chart,
+        projectId: s.projectId,
+        practised: s.practised,
         transpose: s.transpose,
         rate: s.rate,
         zoom: s.zoom,
         countIn: s.countIn,
         guideVolume: s.guideVolume,
         guideMuted: s.guideMuted,
+        highContrast: s.highContrast,
         naming: s.naming,
         profiles: s.profiles,
         activeProfileId: s.activeProfileId,
@@ -340,16 +357,16 @@ export const useStore = create<State>()(
         waitMode: s.waitMode,
         points: s.points,
         guideWithMic: s.guideWithMic,
+        micDeviceId: s.micDeviceId,
         guideTimbre: s.guideTimbre,
-        settingsOpen: s.settingsOpen,
+
         lang: s.lang,
         theme: s.theme,
         grid: s.grid,
       }),
       onRehydrateStorage: () => (s) => {
         if (!s) return
-        // On phones the panel is a sheet over the railway: never start with it open.
-        if (isCompact()) s.settingsOpen = false
+        s.settingsOpen = false
         player.setChart(s.chart)
         player.setTranspose(s.transpose)
         player.setRate(s.rate)

@@ -67,6 +67,30 @@ describe('Player count-in', () => {
     vi.useFakeTimers()
   })
 
+  it.each([1, 2, 3, 4, 6])('counts 4 to 1 before a fast %i/4 intro', async (numerator) => {
+    const p = new Player()
+    p.setChart({ ...chart, bpm: 180, timeSignature: [numerator, 4] })
+    await p.play()
+    expect(p.countInNumber(p.visualTime())).toBe(4)
+    run(p, 3)
+    const clicks = log.filter(e => e.kind === 'click')
+    expect(clicks).toHaveLength(4)
+    const first = log.find(e => e.kind === 'note')!
+    expect(first.at - clicks[0].at).toBeCloseTo(8 / 3)
+    expect(clicks.map(e => p.countInNumber(e.at - first.at + 0.01))).toEqual([4, 3, 2, 1])
+    expect(p.countInNumber(0)).toBe(0)
+  })
+
+  it('skips both clicks and numbers when disabled', async () => {
+    const p = new Player()
+    p.setChart(chart)
+    p.setCountIn(false)
+    await p.play()
+    expect(p.countInNumber(p.visualTime())).toBe(0)
+    expect(log[0].kind).toBe('note')
+    expect(log[0].at).toBeCloseTo(0.05)
+  })
+
   it('stays silent during the count-in when starting mid-song', async () => {
     const p = new Player()
     p.setChart(chart)

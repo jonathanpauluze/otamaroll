@@ -108,11 +108,25 @@ export class Practice {
     }
   }
 
-  async start() {
-    if (this.mic) return
+  private inputRequest = 0
+
+  async start(deviceId: string, onEnded: () => void) {
+    const request = ++this.inputRequest
     const mic = new MicPitch()
-    await mic.start()
+    try {
+      await mic.start(deviceId, () => {
+        if (this.mic === mic) onEnded()
+      })
+    } catch (error) {
+      mic.stop()
+      if (request === this.inputRequest) throw error
+      return
+    }
+    if (request !== this.inputRequest) return mic.stop()
+    this.mic?.stop()
     this.mic = mic
+    // Switching inputs keeps the current attempt and its animation loop.
+    if (this.snap.listening) return
     this.scorer?.resetFrom(0)
     this.voice = []
     this.lastNow = performance.now()
@@ -126,6 +140,7 @@ export class Practice {
   }
 
   stop() {
+    this.inputRequest++
     cancelAnimationFrame(this.raf)
     this.mic?.stop()
     this.mic = null

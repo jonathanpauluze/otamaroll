@@ -32,6 +32,15 @@ export function About({ onClose }: { onClose: () => void }) {
         </div>
         <p>{t.aboutIntro}</p>
 
+        <h3>{t.inspirationTitle}</h3>
+        <p>
+          {t.inspirationIntro}{' '}
+          <a href="https://www.instagram.com/moshibass/" target="_blank" rel="noreferrer">Nelson Silva (@moshibass)</a>{' '}
+          {t.inspirationSource}{' '}
+          <a href="https://www.instagram.com/otamatone.us/" target="_blank" rel="noreferrer">Otamatone US</a>{t.inspirationSuffix}{' '}
+          {t.inspirationTrack}
+        </p>
+
         <h3>{t.aboutUnofficialTitle}</h3>
         <p>{t.aboutUnofficial}</p>
 

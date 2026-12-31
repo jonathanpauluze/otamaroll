@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MicPitch, type PitchReading } from '../audio/micPitch'
+import { useStore } from '../state/store'
 import { t } from '../i18n'
 
 const STABLE_MS = 350
@@ -15,6 +16,7 @@ export interface MicState {
 
 /** Live pitch from the microphone while `on`; also reports a "held" note. */
 export function useMicPitch(): MicState {
+  const deviceId = useStore(s => s.micDeviceId)
   const [on, setOn] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reading, setReading] = useState<PitchReading | null>(null)
@@ -31,8 +33,13 @@ export function useMicPitch(): MicState {
     micRef.current = mic
 
     mic
-      .start()
+      .start(deviceId, () => {
+        if (cancelled) return
+        setError(t.micUnavailable)
+        setOn(false)
+      })
       .then(() => {
+        if (cancelled) return mic.stop()
         const loop = (now: number) => {
           if (cancelled) return
           const r = mic.read()
@@ -61,7 +68,7 @@ export function useMicPitch(): MicState {
       micRef.current = null
       setReading(null)
     }
-  }, [on])
+  }, [on, deviceId])
 
   const toggle = () => {
     if (!on) {

@@ -26,11 +26,12 @@ export class MicPitch {
     return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
   }
 
-  async start() {
+  async start(deviceId = '', onEnded?: () => void) {
     if (this.ctx) return
     this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      audio: { ...(deviceId && { deviceId: { exact: deviceId } }), echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     })
+    if (onEnded) this.stream.getAudioTracks()[0]?.addEventListener('ended', onEnded, { once: true })
     this.ctx = new AudioContext()
     const source = this.ctx.createMediaStreamSource(this.stream)
     this.analyser = this.ctx.createAnalyser()

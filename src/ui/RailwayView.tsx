@@ -1,4 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useLoopEditor } from '../state/loopEditor'
+import { LoopSurface } from './LoopEditor'
+import { t } from '../i18n'
+import { useEffect, useRef, useState } from 'react'
 import { player } from '../audio/player'
 import { practice } from '../practice/practice'
 import { activeRange } from '../core/profile'
@@ -8,10 +11,13 @@ import { useDark } from './theme'
 import { activeProfile, useStore } from '../state/store'
 
 export function RailwayView() {
+  const draft = useLoopEditor(s => s.draft)
+  const [origin, setOrigin] = useState(0)
   const hostRef = useRef<HTMLDivElement>(null)
   const railwayRef = useRef<Railway | null>(null)
   const chart = useStore((s) => s.chart)
   const transpose = useStore((s) => s.transpose)
+  const highContrast = useStore((s) => s.highContrast)
   const naming = useStore((s) => s.naming)
   const zoom = useStore((s) => s.zoom)
   const loopA = useStore((s) => s.loopA)
@@ -27,12 +33,13 @@ export function RailwayView() {
 
   useEffect(() => {
     const railway = new Railway(
-      () => player.visualTime(),
+      () => useLoopEditor.getState().draft?.viewTime ?? player.visualTime(),
+      () => player.isPlaying,
       () => player.countInEnd,
       () => {
         const snap = practice.snapshot
         if (!snap.listening) return null
-        return { statuses: practice.statuses, detected: snap.detected, waiting: snap.waiting, octaveStrict: practice.octaveStrict }
+        return { hits: snap.stats?.hits ?? 0, statuses: practice.statuses, detected: snap.detected, waiting: snap.waiting, octaveStrict: practice.octaveStrict }
       },
     )
     railwayRef.current = railway
@@ -51,9 +58,11 @@ export function RailwayView() {
     railwayRef.current?.update({
       chart,
       transpose,
+      highContrast,
       naming,
       zoom,
-      loop: { a: loopA, b: loopB },
+      loop: draft?.range ?? { a: loopA, b: loopB },
+      selecting: !!draft,
       hideUnused,
       stemRange,
       anchors,
@@ -62,7 +71,26 @@ export function RailwayView() {
       selected,
       dark,
     })
-  }, [chart, transpose, naming, zoom, loopA, loopB, hideUnused, stemRange, anchors, editing, grid, selected, dark])
+  }, [chart, transpose, highContrast, naming, zoom, loopA, loopB, draft, hideUnused, stemRange, anchors, editing, grid, selected, dark])
 
-  return <div className={editing ? 'railway editing' : 'railway'} ref={hostRef} />
+  const selecting = !!draft
+  useEffect(() => {
+    if (!selecting) return
+    let frame = 0
+    const sync = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => setOrigin(railwayRef.current?.playLineX ?? 0))
+    }
+    const observer = new ResizeObserver(sync)
+    observer.observe(hostRef.current!)
+    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
+  }, [selecting])
+
+  return <>
+    <div className={editing ? 'railway editing' : 'railway'} ref={hostRef} />
+    {draft && <>
+      <LoopSurface origin={origin} zoom={zoom} />
+      <div className="loop-instruction" style={{ left: origin }}>{t.loopHint}</div>
+    </>}
+  </>
 }

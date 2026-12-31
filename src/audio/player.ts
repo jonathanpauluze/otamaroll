@@ -10,6 +10,7 @@ export interface LoopRange {
 
 const LOOKAHEAD = 0.12 // seconds of audio time scheduled ahead
 const TICK_MS = 25
+const COUNT_IN_CLICKS = 4
 
 /**
  * Playback clock + guide audio. The audio context clock is the master:
@@ -19,7 +20,7 @@ const TICK_MS = 25
 export class Player {
   private notes: ChartNote[] = []
   private bpm = 120
-  private beatsPerBar = 4
+  private countInStep = 0.5
   private endTime = 0
 
   private playing = false
@@ -72,7 +73,6 @@ export class Player {
   private loadNotes(chart: Chart | null) {
     this.notes = chart ? [...chart.notes].sort((a, b) => a.time - b.time) : []
     this.bpm = chart?.bpm ?? 120
-    this.beatsPerBar = chart?.timeSignature[0] ?? 4
     const last = this.notes[this.notes.length - 1]
     this.endTime = last ? last.time + last.duration : 0
   }
@@ -220,8 +220,13 @@ export class Player {
     this.ensureAudio()
     let from = this.pausedAt
     if (from >= this.endTime) from = this.loop ? this.loop.a : 0
-    if (opts.countIn ?? this.countIn) this.startAt(from - this.beatsPerBar * this.secondsPerBeat, from)
-    else this.startAt(from)
+    if (opts.countIn ?? this.countIn) {
+      // Keep four preparation clicks even for short pickup bars. At fast
+      // tempos count whole multiples of the beat, keeping the first note on time.
+      const beat = this.secondsPerBeat
+      this.countInStep = beat * Math.max(1, Math.ceil((0.4 * this.rate) / beat - 1e-9))
+      this.startAt(from - COUNT_IN_CLICKS * this.countInStep, from)
+    } else this.startAt(from)
     this.emit()
   }
 
@@ -240,9 +245,10 @@ export class Player {
     this.tick()
   }
 
-  /** Song seconds left in the running count-in (0 when none). */
-  countInRemaining(time: number) {
-    return this.countInTarget === null ? 0 : Math.max(0, this.countInTarget - time)
+  /** Cap the display during audio startup and output latency compensation. */
+  countInNumber(time: number) {
+    if (this.countInTarget === null || time >= this.countInTarget) return 0
+    return Math.min(COUNT_IN_CLICKS, Math.ceil((this.countInTarget - time) / this.countInStep))
   }
 
   /** Song time before which notes are silent (the running count-in), or null. */
@@ -253,9 +259,8 @@ export class Player {
   /** Count-in clicks are scheduled lazily like notes, so tempo changes apply to them too. */
   private scheduleClicks(from: number, horizon: number, now: number) {
     if (this.countInTarget === null) return
-    const spb = this.secondsPerBeat
-    for (let i = 0; i < this.beatsPerBar; i++) {
-      const songT = this.countInTarget - (this.beatsPerBar - i) * spb
+    for (let i = 0; i < COUNT_IN_CLICKS; i++) {
+      const songT = this.countInTarget - (COUNT_IN_CLICKS - i) * this.countInStep
       if (songT < from - 1e-6 || songT >= horizon) continue
       this.click?.triggerAttackRelease(i === 0 ? 1760 : 1320, 0.04, Math.max(this.audioTimeAtSong(songT), now))
     }

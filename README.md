@@ -11,13 +11,33 @@
 
 Otamaroll is a free web app for playing along with songs on the [Otamatone](https://en.wikipedia.org/wiki/Otamatone). Notes come in from the right and you play each one when it reaches the stem on the left. The height of a note on screen is where your finger goes: low notes at the top, high notes at the bottom, as on the instrument in your hand.
 
+## What inspired Otamaroll
+
+I built Otamaroll as a personal project to practice songs on my own Otamatone. I found inspiration in the tutorials by [Nelson Silva (@moshibass)](https://www.instagram.com/moshibass/) on the [Otamatone US](https://www.instagram.com/otamatone.us/) Instagram account. In his animations, colored notes show where and when to play on the stem. His approach to teaching inspired how the Otamaroll track looks and works.
+
 ## Features
 
-- **Practice:** change the tempo from 25% to 150%, loop a section and start with a one-bar count-in. A guide melody plays along, with a sound modelled on a real Otamatone.
+- **Practice:** change the tempo from 25% to 150%, loop a section and start with a four-click count-in. A guide melody plays along, with a sound modelled on a real Otamatone.
 - **Microphone scoring:** the app listens to your Otamatone and scores each note. Closer notes and long streaks earn more points; each song ends with 1 to 3 stars, your best score and a chart of how you played. Points can be turned off, and it can also stop at each note and wait until you play it.
 - **Calibration:** profiles for the Standard and Deluxe models, adjustable to your own instrument with a built-in tuner.
 - **Your songs:** open a MIDI file and it is transposed to a comfortable range, or write your own in the editor and export it as JSON. Nine public-domain melodies are included.
 - **Any screen:** works on desktop, tablet and phone, in English and Portuguese, with light and dark themes.
+
+## Browse local music
+
+Choose a song on the home screen to open the railway paused. Returning to the library pauses playback and switches off the microphone. Reopening the same song preserves your position and loop during the session. You can also import a single file or create a song from scratch.
+
+In the editor, **Save** keeps a copy under **Projects** in this browser. Open a project with **Edit** to update it. Switching songs or reloading the page keeps saved projects. Export JSON for a backup before clearing site data or moving to another device.
+
+To browse local songs, choose **My files** on the home screen. Open a folder (including subfolders) or select several files on devices without a folder picker. The browser reads MIDI files and version 1 Otamaroll JSON charts locally. Each non-percussion MIDI track gets its own entry. Search by title or path, or use the headphones button to preview up to six seconds without replacing the current song.
+
+The list lasts until you reload or close the tab. Importing the same relative path again updates its entries. Difficulty is an estimate based on pitch jumps and time between notes at the original tempo.
+
+## Repeat a passage
+
+Open the repeat control (on phones, tap the tempo percentage) and choose **Select section**. Drag across the notes or use the timeline for longer passages. Adjust A and B by dragging their handles, or focus a timeline handle and use the arrow keys. **Repeat** plays the selection immediately. Escape cancels an unfinished selection.
+
+To retry something you just played, choose the last 3, 5 or 10 seconds. The boundaries follow whole notes, so the exact length can vary.
 
 Shortcuts: space plays and pauses, ←/→ moves 2 seconds, A and B set the loop, Esc clears it.
 
@@ -52,6 +72,10 @@ Built with React, TypeScript, PixiJS, Tone.js and Zustand. The original plan and
 - `src/render/railway.ts`: PixiJS railway, drawn outside React
 - `src/state/store.ts`: state (Zustand) and persistence
 - `src/ui`: React components
+
+## Future ideas
+
+See [Ideas & Future Improvements](docs/IDEAS.md) for experiments in practice, song browsing and recording tutorials.
 
 ## Legal
 
