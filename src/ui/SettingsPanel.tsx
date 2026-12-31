@@ -19,10 +19,7 @@ function Section({ title, children, initiallyOpen = false }: { title: string; ch
   )
 }
 
-/**
- * Settings, grouped by topic. A side panel on wide screens (it pushes the railway,
- * so changes are visible right away) and a bottom sheet on phones.
- */
+/** Settings overlay the workspace on desktop and open as a bottom sheet on phones. */
 export function SettingsPanel({ onCalibrate, onAbout, onLesson }: { onLesson: () => void; onCalibrate: () => void; onAbout: () => void }) {
   const s = useStore()
   const profile = activeProfile(s)

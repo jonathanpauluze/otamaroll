@@ -852,6 +852,22 @@ input[type='number'] {
 .settings-panel.open {
   display: flex;
 }
+@media (width > 700px) and (height > 520px) {
+  .workspace { position: relative }
+  .sheet-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+  }
+  .settings-panel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 7;
+    box-shadow: -8px 0 24px var(--shadow);
+    overscroll-behavior: contain;
+  }
+}
 .panel-head {
   display: flex;
   align-items: center;
@@ -1971,6 +1987,12 @@ button.switch:focus-visible .switch-track {
     grid-template-columns: 76px 62px 76px;
     font-size: 14px;
     margin: 0;
+  }
+  .library .projects .song-meta {
+    display: block;
+    white-space: nowrap;
+    margin-left: 12px;
+    font-size: 13px;
   }
   .library .song-meta span:nth-child(2) { font: 500 13px 'IBM Plex Mono', monospace }
 }
