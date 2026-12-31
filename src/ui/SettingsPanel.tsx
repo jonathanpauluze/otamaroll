@@ -27,7 +27,7 @@ export function SettingsPanel({ onCalibrate, onAbout, onLesson }: { onLesson: ()
 
   return (
     <>
-      {s.settingsOpen && <div className="sheet-backdrop" onClick={close} />}
+      <div className={`sheet-backdrop${s.settingsOpen ? ' open' : ''}`} aria-hidden="true" onClick={close} />
       <aside className={`settings-panel ${s.settingsOpen ? 'open' : ''}`} aria-label={t.settings} aria-hidden={!s.settingsOpen}>
         <div className="panel-head">
           <span className="grabber" />
