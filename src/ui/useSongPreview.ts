@@ -1,3 +1,4 @@
+import { articulation } from '../audio/articulation'
 import { useEffect, useRef, useState } from 'react'
 import * as Tone from 'tone'
 import { player } from '../audio/player'
@@ -43,11 +44,12 @@ export function useSongPreview() {
       }, { once: true })
       const start = Tone.now() + 0.04
       let end = 0
-      for (const note of notes) {
+      for (const [index, note] of notes.entries()) {
         const at = note.time - notes[0].time
         if (at >= 6) break
-        const length = Math.min(note.duration, 6 - at)
-        voice.play(midiToFreq(note.midi + shift), length, start + at)
+        const fx = articulation(note, notes[index + 1], 1)
+        const length = Math.min(fx?.slide?.end ?? note.duration, 6 - at)
+        voice.play(midiToFreq(note.midi + shift), length, start + at, fx)
         end = at + length
       }
       timer = window.setTimeout(stop, (end + 0.3) * 1000)

@@ -52,7 +52,7 @@ export function attachEditor(host: HTMLElement, getRailway: () => Railway | null
       if (hit.part === 'end') gesture = { kind: 'resize', before: s.chart, base: s.chart, index: hit.index, orig }
       else {
         gesture = { kind: 'move', before: s.chart, base: s.chart, index: hit.index, orig, grab: rw.timeAt(x) - orig.time, midi: orig.midi, moved: false }
-        void player.preview(orig.midi)
+        void player.previewNote(s.chart.notes, hit.index)
       }
       return
     }

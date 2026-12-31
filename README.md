@@ -49,7 +49,7 @@ Select a note in the editor and toggle one or more techniques. The same symbols 
 - **Vibrato** adds a wavy line. Rock your finger gently along the stem while sustaining the note.
 - **Wah** adds an open mouth. Squeeze the cheeks and release them as the note sounds.
 
-These are visual cues. The audio guide plays the written pitches and microphone scoring still checks notes. Projects and JSON exports preserve the optional boolean fields `slide`, `vibrato` and `wah` on each note. Existing version 1 charts still work.
+Both guide timbres play these techniques. Select a marked note in the editor to hear a short preview. Microphone scoring checks the written notes without grading the gestures. Projects and JSON exports preserve the optional boolean fields `slide`, `vibrato` and `wah` on each note. Existing version 1 charts still work.
 
 ## Repeat a passage
 

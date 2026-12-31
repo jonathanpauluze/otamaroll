@@ -1,10 +1,11 @@
+import { schedulePitch, scheduleWah, type Articulation } from './articulation'
 import * as Tone from 'tone'
 
 export type GuideTimbre = 'otamatone' | 'simple'
 
 /** A monophonic voice for the guide melody. */
 export interface GuideVoice {
-  play(freq: number, seconds: number, at: number): void
+  play(freq: number, seconds: number, at: number, fx?: Articulation): void
   release(): void
   dispose(): void
 }
@@ -19,7 +20,7 @@ export interface GuideVoice {
  * - notes swell in over ~80 ms and stop quickly; no vibrato or pitch scoop was
  *   measurable, and changes between notes are almost instant.
  */
-function otamatoneVoice(out: Tone.ToneAudioNode): GuideVoice {
+function otamatoneVoice(out: Tone.ToneAudioNode) {
   const filters = [
     new Tone.Filter({ type: 'highpass', frequency: 475, Q: 3.9, rolloff: -48 }),
     new Tone.Filter({ type: 'peaking', frequency: 1056, Q: 1.9, gain: 12.5 }),
@@ -36,8 +37,7 @@ function otamatoneVoice(out: Tone.ToneAudioNode): GuideVoice {
     envelope: { attack: 0.08, attackCurve: 'linear', decay: 0.1, sustain: 0.95, release: 0.05 },
   }).connect(filters[0])
   return {
-    play: (freq, seconds, at) => synth.triggerAttackRelease(freq, seconds, at),
-    release: () => synth.triggerRelease(),
+    synth,
     dispose: () => {
       synth.dispose()
       for (const f of filters) f.dispose()
@@ -46,29 +46,48 @@ function otamatoneVoice(out: Tone.ToneAudioNode): GuideVoice {
 }
 
 /** Plain soft tone (the guide of the first deliveries). */
-function simpleVoice(out: Tone.ToneAudioNode): GuideVoice {
+function simpleVoice(out: Tone.ToneAudioNode) {
   const synth = new Tone.Synth({
     oscillator: { type: 'triangle' },
     envelope: { attack: 0.01, decay: 0.1, sustain: 0.7, release: 0.08 },
   }).connect(out)
   return {
-    play: (freq, seconds, at) => synth.triggerAttackRelease(freq, seconds, at),
-    release: () => synth.triggerRelease(),
+    synth,
     dispose: () => synth.dispose(),
   }
 }
 
 export function createGuideVoice(timbre: GuideTimbre, out: Tone.ToneAudioNode): GuideVoice {
-  const voice = timbre === 'otamatone' ? otamatoneVoice(out) : simpleVoice(out)
-  // Tone needs each note to start strictly after the previous one; two quick
-  // editor clicks (or a preview right after a scheduled note) can share a time.
+  const wah = new Tone.Filter({ type: 'lowpass', frequency: 20000, Q: 4 }).connect(out)
+  const voice = timbre === 'otamatone' ? otamatoneVoice(wah) : simpleVoice(wah)
+  const { synth } = voice
   let last = -Infinity
+  function reset(at: number) {
+    synth.detune.cancelScheduledValues(at)
+    synth.detune.setValueAtTime(0, at)
+    wah.frequency.cancelScheduledValues(at)
+    wah.frequency.setValueAtTime(20000, at)
+  }
   return {
-    ...voice,
-    play: (freq, seconds, at) => {
+    play: (freq, seconds, at, fx) => {
       const t = Math.max(at, last + 0.002)
       last = t
-      voice.play(freq, seconds, t)
+      reset(t)
+      synth.triggerAttackRelease(freq, seconds, t)
+      // Finish ramps just before the boundary. Resetting the next note at the
+      // exact same instant would cancel the entire preceding Web Audio ramp.
+      const span = seconds - Math.min(0.002, seconds * 0.05)
+      if (fx) schedulePitch(synth.detune, fx, t, span)
+      if (fx?.wah) scheduleWah(wah.frequency, freq, t, Math.min(fx.duration, span))
+    },
+    release: () => {
+      const now = Tone.getContext().rawContext.currentTime
+      reset(now)
+      synth.triggerRelease(now)
+    },
+    dispose: () => {
+      voice.dispose()
+      wah.dispose()
     },
   }
 }

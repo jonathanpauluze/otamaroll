@@ -1,5 +1,8 @@
 import type { ChartNote } from './types'
 
+export const SLIDE_START = 0.65
+export const VIBRATO_HZ = 4
+
 export const techniques = ['slide', 'vibrato', 'wah'] as const
 export type Technique = typeof techniques[number]
 

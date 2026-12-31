@@ -5,7 +5,7 @@ import { pitchClass, noteColor, noteName, noteNameWithOctave, type NamingStyle }
 import type { Anchor } from '../core/profile'
 import { pitchDistance, pitchMatches, type ScoreSettings, type NoteStatus } from '../core/scoring'
 import { noteRange, type Range } from '../core/transpose'
-import { canSlide } from '../core/techniques'
+import { canSlide, SLIDE_START, VIBRATO_HZ } from '../core/techniques'
 import type { Chart, ChartNote } from '../core/types'
 
 export interface RailwayOptions {
@@ -466,7 +466,7 @@ export class Railway {
       let slide: NoteSprite['slide']
       if (n.slide && canSlide(chart.notes, i)) {
         const next = chart.notes[i + 1]
-        const start = n.time + n.duration * 0.65
+        const start = n.time + n.duration * SLIDE_START
         const dy = L.yFor(next.midi + transpose) - L.yFor(midi)
         slide = { start, end: next.time, dy }
         const link = new Graphics()
@@ -613,7 +613,7 @@ export class Railway {
       if (active.slide && t > active.slide.start) {
         y += active.slide.dy * (t - active.slide.start) / (active.slide.end - active.slide.start)
       } else if (active.note.vibrato && !this.reducedMotion.matches) {
-        y += Math.sin((t - active.time) * 8 * Math.PI) * Math.min(4, L.minGap * 0.25)
+        y += Math.sin((t - active.time) * VIBRATO_HZ * 2 * Math.PI) * Math.min(4, L.minGap * 0.25)
       }
       const cx = this.labelCol + this.stemW / 2
       if (this.compact) {

@@ -1,3 +1,4 @@
+import { player } from '../audio/player'
 import { canSlide, techniques, toggleTechnique, type Technique } from '../core/techniques'
 import { useState } from 'react'
 import { ChevronDown, FilePlus2, Redo2, Trash2, Undo2, X } from 'lucide-react'
@@ -97,6 +98,7 @@ export function EditorBar() {
                 if (index === null) return
                 const notes = toggleTechnique(chart.notes, index, key)
                 s.commitEdit({ ...chart, notes }, chart, index)
+                void player.previewNote(notes, index)
               }}>
               <TechniqueIcon technique={key} />{t[key]}
             </button>
