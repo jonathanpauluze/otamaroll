@@ -1,3 +1,4 @@
+import { ExportButton } from './ExportButton'
 import { deleteProject, readProjects } from '../core/projects'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { ArrowRight, Files, FolderOpen, Headphones, Pencil, Square, FilePlus2, Trash2 } from 'lucide-react'
@@ -168,10 +169,11 @@ export function SongList({ library, onLibrary, onChoose, onImport, onCreate }: P
                     <Melody chart={chart} />
                     <span className="song-info">
                       <span className="song-name">{chart.title || t.untitled}</span>
-                      <span className="song-meta muted">{new Date(updated).toLocaleString(lang)} · {chart.bpm} BPM</span>
+                      <span className="song-meta muted">{new Date(updated).toLocaleString(lang)} · {chart.bpm}&nbsp;BPM</span>
                     </span>
                   </button>
                   <button aria-label={t.edit + ' · ' + title} onClick={() => open(true)}><Pencil size={16} />{t.edit}</button>
+                  <ExportButton chart={chart} />
                   <button className="ghost icon-only delete-project" title={deleteLabel} aria-label={deleteLabel}
                     onClick={() => setPending({ id, title })}>
                     <Trash2 size={18} />

@@ -1,7 +1,7 @@
 import { canSlide, techniques, toggleTechnique, type Technique } from '../core/techniques'
 import { useState } from 'react'
-import { ChevronDown, Download, FilePlus2, Redo2, Trash2, Undo2, X } from 'lucide-react'
-import { blankChart, chartToJson, deleteNote, GRID_DIVS } from '../core/editor'
+import { ChevronDown, FilePlus2, Redo2, Trash2, Undo2, X } from 'lucide-react'
+import { blankChart, deleteNote, GRID_DIVS } from '../core/editor'
 import { t } from '../i18n'
 import { useStore } from '../state/store'
 
@@ -34,7 +34,7 @@ const TIME_SIGS: [number, number][] = [
 const HELP_KEY = 'otamaroll.editorHelpDismissed'
 const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 
-/** Editor toolbar: song details, grid, undo/redo, new and export. */
+/** Editor toolbar: song details, grid, undo/redo and techniques. */
 export function EditorBar() {
   const s = useStore()
   const chart = s.chart
@@ -45,15 +45,6 @@ export function EditorBar() {
   // Phones: the song details fold away behind a button, leaving the editing tools.
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(() => localStorage.getItem(HELP_KEY) !== '1')
-  function exportJson() {
-    const blob = new Blob([chartToJson(chart)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `${(chart.title || t.untitled).replace(/[\\/:*?"<>|]+/g, '_')}.json`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-  }
-
   return (
     <div className={`editor-bar ${detailsOpen ? 'details-open' : ''}`}>
       <div className="group wrap editor-details" id="editor-details">
@@ -76,7 +67,6 @@ export function EditorBar() {
         </label>
         {/* Song-wide actions sit with the song's details; the other group edits notes. */}
         <button onClick={() => confirm(t.newSongConfirm) && s.loadChart(blankChart(t.untitled, chart.bpm))}><FilePlus2 size={18} /> {t.newSong}</button>
-        <button onClick={exportJson} title={t.exportHint}><Download size={18} /> {t.exportJson}</button>
       </div>
       <div className="group wrap">
         <button className="details-toggle" aria-expanded={detailsOpen} aria-controls="editor-details" onClick={() => setDetailsOpen(!detailsOpen)}>
