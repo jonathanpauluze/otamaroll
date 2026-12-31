@@ -1258,7 +1258,7 @@ button.mic-on {
 @media (max-width: 374px) {
   .editor-bar .technique-tools { gap: 4px }
   .editor-bar .technique-tools button:first-child { padding-inline: 5px; gap: 3px }
-  .technique-tools > button svg { display: none }
+  .technique-tools .technique-split > button:first-child svg { display: none }
 }
 .technique-split > button:first-child { border-radius: 10px 0 0 10px }
 .editor-bar .technique-split > button:nth-child(2) {
@@ -1284,6 +1284,7 @@ button.mic-on {
 .technique-options header, .technique-options strong { display: flex; align-items: center; gap: 8px }
 .technique-options header { justify-content: space-between; font-size: 16px }
 .technique-options fieldset { padding: 0; margin: 10px 0 0; border: 0; min-width: 0 }
+.wah-instructions { margin: 8px 0 14px; font-size: 13px; line-height: 1.4; color: var(--muted) }
 .technique-options legend { font-size: 13px; font-weight: 600; margin-bottom: 6px }
 .technique-options fieldset div { display: flex; gap: 3px; padding: 3px; background: var(--panel); border-radius: 12px }
 .editor-bar .technique-options fieldset button { flex: 1; padding: 0 3px; border: 0; background: transparent }

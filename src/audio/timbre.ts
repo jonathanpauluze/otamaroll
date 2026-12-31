@@ -81,7 +81,7 @@ export function createGuideVoice(timbre: GuideTimbre, out: Tone.ToneAudioNode): 
       // exact same instant would cancel the entire preceding Web Audio ramp.
       const span = seconds - Math.min(0.002, seconds * 0.05)
       if (fx) schedulePitch(synth.detune, fx, t, span)
-      if (fx?.wah) scheduleWah(body.gain, edge.gain, t, fx.duration, span)
+      if (fx?.wah) scheduleWah(body.gain, edge.gain, t, fx.duration, span, fx.wah)
     },
     release: () => {
       const now = Tone.getContext().rawContext.currentTime

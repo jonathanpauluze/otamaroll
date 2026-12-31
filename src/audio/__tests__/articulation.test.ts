@@ -91,3 +91,20 @@ it.each([12, -12])('eases into and out of a smooth %i semitone slide', interval 
   schedulePitch(clipped, fx, 0, 0.65 + 0.35 / 4)
   expect(clipped.events.at(-1)![0]).toBeCloseTo(cents * 0.15625)
 })
+
+it.each([['double', 2], ['triple', 3]] as const)('repeats a %s wah at the selected depth', (wahMotion, count) => {
+  const fx = articulation({ ...note, wah: true, wahMotion, wahDepth: 'light' }, undefined, 1)!
+  const body = automation()
+  scheduleWah(body, automation(), 0, 1, 1, fx.wah)
+  for (let i = 0; i < count; i++) {
+    expect(body.events[24 * i + 12][0]).toBeCloseTo(-6)
+    expect(body.events[24 * i + 24][0]).toBeCloseTo(-10)
+  }
+})
+
+it('holds an open mouth throughout a note', () => {
+  const body = automation()
+  scheduleWah(body, automation(), 0, 1, 1, { wahMotion: 'open', wahDepth: 'medium' })
+  expect(body.events).toHaveLength(1)
+  expect(body.events[0][0]).toBeCloseTo(-3)
+})

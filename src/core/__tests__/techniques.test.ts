@@ -68,3 +68,10 @@ it('rejects unknown slide curves on import', () => {
   const bad = { ...notes[0], slide: true, slideCurve: 'invalid' }
   expect(() => parseChartJson(JSON.stringify({ version: 1, notes: [bad, notes[1]] }))).toThrow()
 })
+
+it('preserves wah settings in JSON and clears them when disabled', () => {
+  const marked = { ...notes[0], wah: true, wahMotion: 'double', wahDepth: 'light' } as const
+  const restored = parseChartJson(chartToJson({ ...blankChart('Test'), notes: [marked] }))
+  expect(restored.notes[0]).toEqual(marked)
+  expect(toggleTechnique(restored.notes, 0, 'wah')[0]).toEqual(notes[0])
+})

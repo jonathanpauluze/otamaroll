@@ -49,7 +49,7 @@ Select a note in the editor and toggle one or more techniques. The same symbols 
 - **Vibrato** adds a wavy line. Rock your finger gently along the stem while sustaining the note. Select a note and use the arrow beside Vibrato to choose its speed (slow, normal or fast) and depth (light, medium or strong). Each change plays a short preview.
 - **Wah** adds an open mouth. Squeeze the cheeks and release them as the note sounds.
 
-Both guide timbres play these techniques. Select a marked note in the editor to hear a short preview. Microphone scoring checks the written notes without grading the gestures. Projects and JSON exports preserve the optional boolean fields `slide`, `vibrato` and `wah` on each note. The optional `slideStart` and `slideCurve` fields default to `normal` and `linear`. Optional `vibratoSpeed` and `vibratoDepth` fields default to `normal` and `medium` for existing version 1 charts.
+Both guide timbres play these techniques. Select a marked note in the editor to hear a short preview. Microphone scoring checks the written notes without grading the gestures. Projects and JSON exports preserve the optional boolean fields `slide`, `vibrato` and `wah` on each note. The optional `slideStart` and `slideCurve` fields default to `normal` and `linear`. Optional `vibratoSpeed` and `vibratoDepth` fields default to `normal` and `medium` for existing version 1 charts. A wah uses `wahMotion` (single, double, triple or open) and `wahDepth` (light, medium or full). The default is one full opening. Open holds the selected opening throughout the note.
 
 ## Repeat a passage
 

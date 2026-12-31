@@ -53,6 +53,10 @@ export function toggleTechnique(notes: ChartNote[], index: number, technique: Te
   if (note[technique]) {
     if (technique === 'slide') note = withoutSlide(note)
     else delete note[technique]
+    if (technique === 'wah') {
+      delete note.wahMotion
+      delete note.wahDepth
+    }
     if (technique === 'vibrato') {
       delete note.vibratoSpeed
       delete note.vibratoDepth
@@ -83,11 +87,31 @@ export function readTechniques(raw: Record<string, unknown>) {
     if (raw.vibratoSpeed !== undefined) flags.vibratoSpeed = readChoice(raw.vibratoSpeed, vibratoSpeeds)
     if (raw.vibratoDepth !== undefined) flags.vibratoDepth = readChoice(raw.vibratoDepth, vibratoDepths)
   }
+  if (flags.wah) {
+    if (raw.wahMotion !== undefined) flags.wahMotion = readChoice(raw.wahMotion, wahMotions)
+    if (raw.wahDepth !== undefined) flags.wahDepth = readChoice(raw.wahDepth, wahDepths)
+  }
   return flags
 }
 
-// Hold the mouth open briefly between the squeeze and release.
-export function wahOpening(progress: number) {
+export const wahMotions = ['single', 'double', 'triple', 'open'] as const
+export const wahDepths = ['light', 'medium', 'full'] as const
+const cycles = { single: 1, double: 2, triple: 3, open: 0 }
+const openings = { light: 0.4, medium: 0.7, full: 1 }
+type WahOptions = Pick<ChartNote, 'wahMotion' | 'wahDepth'>
+
+export function wahCycles(options: WahOptions) {
+  return cycles[options.wahMotion ?? 'single']
+}
+
+export function wahOpening(progress: number, options: WahOptions) {
+  return wahEnvelope(progress, options) * openings[options.wahDepth ?? 'full']
+}
+
+export function wahEnvelope(progress: number, options: WahOptions) {
+  const count = wahCycles(options)
+  if (!count) return 1
+  progress = (Math.max(0, Math.min(1, progress)) * count) % 1
   const u = Math.max(0, Math.min(1, progress / 0.32, (1 - progress) / 0.32))
   return u * u * (3 - 2 * u)
 }

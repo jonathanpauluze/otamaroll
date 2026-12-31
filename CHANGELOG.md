@@ -4,6 +4,8 @@ The first two versions were tagged retrospectively. Their dates reflect when the
 
 ## Unreleased
 
+- Set how far the mouth opens and how many times it moves per note. The animated mouth follows the wah sound.
+
 - Choose when each slide starts and switch between linear and smooth curves in the editor. The track and audio guide follow the same motion.
 - Adjust vibrato speed and depth per note, with an audio preview and matching wave on the track.
 - Hear slides, vibrato and wah in both guide voices, the editor and library previews.

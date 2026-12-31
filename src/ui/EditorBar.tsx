@@ -1,10 +1,10 @@
 import { player } from '../audio/player'
-import { canSlide, slideStarts, slideCurves, toggleTechnique, vibratoSpeeds, vibratoDepths, type Technique } from '../core/techniques'
+import { canSlide, slideStarts, slideCurves, toggleTechnique, wahMotions, wahDepths, vibratoSpeeds, vibratoDepths, type Technique } from '../core/techniques'
 import { useState } from 'react'
 import { ChevronDown, FilePlus2, Redo2, Trash2, Undo2, X } from 'lucide-react'
 import { blankChart, deleteNote, GRID_DIVS } from '../core/editor'
 import { t } from '../i18n'
-import { TechniqueIcon, TechniqueOptions, TechniquePopover } from './TechniquePopover'
+import { TechniqueOptions, TechniquePopover } from './TechniquePopover'
 import type { ChartNote } from '../core/types'
 import { useStore } from '../state/store'
 
@@ -38,9 +38,9 @@ export function EditorBar() {
     if (index !== null) applyNotes(toggleTechnique(chart.notes, index, key))
   }
 
-  function adjust(key: 'slide' | 'vibrato', patch: Pick<ChartNote, 'slideStart' | 'slideCurve' | 'vibratoSpeed' | 'vibratoDepth'>) {
+  function adjust(key: Technique, patch: Pick<ChartNote, 'slideStart' | 'slideCurve' | 'vibratoSpeed' | 'vibratoDepth' | 'wahMotion' | 'wahDepth'>) {
     if (index === null || !note) return
-    const defaults = { slideStart: 'normal', slideCurve: 'linear', vibratoSpeed: 'normal', vibratoDepth: 'medium' }
+    const defaults = { slideStart: 'normal', slideCurve: 'linear', vibratoSpeed: 'normal', vibratoDepth: 'medium', wahMotion: 'single', wahDepth: 'full' }
     if (note[key] && Object.keys(patch).every(field => {
       const option = field as keyof typeof defaults
       return (note[option] ?? defaults[option]) === patch[option]
@@ -119,10 +119,16 @@ export function EditorBar() {
             value={note?.vibrato ? note.vibratoDepth ?? 'medium' : undefined}
             onChange={vibratoDepth => adjust('vibrato', { vibratoDepth })} />
         </TechniquePopover>
-        <button className={note?.wah ? 'on' : ''} disabled={!note} aria-pressed={!!note?.wah}
-          title={note ? hints.wah : t.selectTechniqueNote} onClick={() => toggle('wah')}>
-          <TechniqueIcon technique="wah" />{t.wah}
-        </button>
+        <TechniquePopover technique="wah" index={index} enabled={!!note} active={!!note?.wah}
+          hint={note ? hints.wah : t.selectTechniqueNote} onToggle={() => toggle('wah')}>
+          <TechniqueOptions label={t.wahMotion} choices={wahMotions} labels={t.wahMotions}
+            value={note?.wah ? note.wahMotion ?? 'single' : undefined}
+            onChange={wahMotion => adjust('wah', { wahMotion })} />
+          <p className="wah-instructions" aria-live="polite">{t.wahInstructions[note?.wahMotion ?? 'single']}</p>
+          <TechniqueOptions label={t.wahDepth} choices={wahDepths} labels={t.wahDepths}
+            value={note?.wah ? note.wahDepth ?? 'full' : undefined}
+            onChange={wahDepth => adjust('wah', { wahDepth })} />
+        </TechniquePopover>
       </div>
       {helpOpen && (
         <p className="muted small editor-help">

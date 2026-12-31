@@ -10,6 +10,8 @@ export interface ChartNote {
   vibratoSpeed?: 'slow' | 'normal' | 'fast'
   vibratoDepth?: 'light' | 'medium' | 'strong'
   wah?: boolean
+  wahMotion?: 'single' | 'double' | 'triple' | 'open'
+  wahDepth?: 'light' | 'medium' | 'full'
 }
 
 /** Internal chart format (also the base for the editor and the `.otama` bundle). */

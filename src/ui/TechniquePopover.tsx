@@ -21,7 +21,7 @@ export function TechniqueIcon({ technique }: { technique: Technique }) {
 }
 
 interface Props {
-  technique: 'slide' | 'vibrato'
+  technique: Technique
   index: number | null
   hint: string
   enabled: boolean
@@ -31,7 +31,7 @@ interface Props {
 }
 
 export function TechniquePopover({ technique, index, hint, enabled, active, onToggle, children }: Props) {
-  const label = technique === 'slide' ? t.slideSettings : t.vibratoSettings
+  const label = t[`${technique}Settings`]
   const [panelNote, setPanelNote] = useState<number | null>(null)
   const shown = useRef(false)
   if (panelNote !== null && panelNote !== index) setPanelNote(null)

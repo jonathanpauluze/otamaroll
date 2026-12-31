@@ -1,11 +1,11 @@
-import { slideStart, slideProgress, vibratoSettings, wahOpening } from '../core/techniques'
+import { slideStart, slideProgress, vibratoSettings, wahCycles, wahOpening } from '../core/techniques'
 import type { ChartNote } from '../core/types'
 
 export interface Articulation {
   duration: number
   rate: number
   vibrato?: ReturnType<typeof vibratoSettings>
-  wah?: boolean
+  wah?: Pick<ChartNote, 'wahMotion' | 'wahDepth'>
   slide?: { start: number; end: number; cents: number; curve: ChartNote['slideCurve'] }
 }
 
@@ -16,7 +16,8 @@ export function articulation(note: ChartNote, next: ChartNote | undefined, rate:
   const slide = note.slide && next && next.time > note.time && next.midi !== note.midi
     ? { start: duration * slideStart(note), curve: note.slideCurve, end: (next.time - note.time) / rate, cents: (next.midi - note.midi) * 100 }
     : undefined
-  return { duration, rate, slide, wah: note.wah, vibrato: note.vibrato ? vibratoSettings(note) : undefined }
+  return { duration, rate, slide, wah: note.wah ? { wahMotion: note.wahMotion, wahDepth: note.wahDepth } : undefined,
+    vibrato: note.vibrato ? vibratoSettings(note) : undefined }
 }
 
 export interface Ramp {
@@ -53,14 +54,16 @@ export function schedulePitch(pitch: Ramp, fx: Articulation, at: number, length:
 
 // The recorded mouth opening brings out the body and the speaker's nasal edge.
 // Only attenuate the closed mouth since the base voice already emphasizes both bands.
-export function scheduleWah(body: Ramp, edge: Ramp, at: number, duration: number, span: number) {
+export function scheduleWah(body: Ramp, edge: Ramp, at: number, duration: number, span: number, options: Articulation['wah'] = {}) {
   const length = Math.min(duration, span)
   if (length <= 0) return
-  body.setValueAtTime(-10, at)
-  edge.setValueAtTime(-13, at)
-  for (let i = 1; i <= 24; i++) {
-    const elapsed = length * i / 24
-    const open = wahOpening(elapsed / duration)
+  const initial = wahOpening(0, options)
+  body.setValueAtTime(10 * (initial - 1), at)
+  edge.setValueAtTime(13 * (initial - 1), at)
+  const steps = 24 * wahCycles(options)
+  for (let i = 1; i <= steps; i++) {
+    const elapsed = length * i / steps
+    const open = wahOpening(elapsed / duration, options)
     body.linearRampToValueAtTime(10 * (open - 1), at + elapsed)
     edge.linearRampToValueAtTime(13 * (open - 1), at + elapsed)
   }
